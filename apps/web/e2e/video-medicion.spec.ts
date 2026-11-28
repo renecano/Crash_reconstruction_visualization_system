@@ -22,6 +22,12 @@ const SALIDA = resolve(
   process.env.CROQUIS_SALIDA ?? "eval/results/video_medicion.jsonl",
 );
 const CALIDADES = (process.env.CROQUIS_VIDEO_CALIDADES ?? "rapido,maxima").split(",");
+/**
+ * El tope de cada grabación (min). En la tanda 13 (2026-11-28) el video de la tarjeta integrada no
+ * terminó en 60 min y el registro no decía en qué iba: ahora falla al tope, con el cuadro en que iba,
+ * el aviso del 3D y lo que dijo la consola, y cada 30 s escribe su avance.
+ */
+const TOPE_MIN = Number(process.env.CROQUIS_VIDEO_TOPE_MIN ?? 15);
 
 test.use({
   viewport: { width: 1600, height: 900 },
@@ -29,7 +35,12 @@ test.use({
 });
 
 test("cuánto tarda el video del choque, por calidad", async ({ page }) => {
-  test.setTimeout(3_600_000);
+  test.setTimeout((CALIDADES.length * TOPE_MIN + 8) * 60_000);
+  // Lo que el 3D avisa en la consola del video (el codificador que falló, el que se atoró).
+  const consola: string[] = [];
+  page.on("console", (m) => {
+    if (/^Video/.test(m.text())) consola.push(`${m.type()}: ${m.text().slice(0, 300)}`);
+  });
   await page.addInitScript(() => {
     (window as unknown as Record<string, unknown>).__croquisVisorUnity = true;
   });
@@ -60,18 +71,51 @@ test("cuánto tarda el video del choque, por calidad", async ({ page }) => {
       delete (window as unknown as Record<string, unknown>).__croquisVideoMedicion;
     });
     const t0 = Date.now();
-    const [descarga] = await Promise.all([
-      page.waitForEvent("download", { timeout: 3_000_000 }),
-      page
-        .getByTestId("video-grabar")
-        .click()
-        .then(() =>
-          page
-            .getByTestId("video-seguir")
-            .click({ timeout: 90_000 })
-            .catch(() => undefined),
-        ),
-    ]);
+    const descargaP = page.waitForEvent("download", { timeout: TOPE_MIN * 60_000 });
+    await page.getByTestId("video-grabar").click();
+    // «Seguir» cuando el 3D pregunta (si tarda más de 2 min): en cualquier momento de la grabación, no
+    // solo en los primeros 90 s (en la integrada, medir los modos puede tardar más).
+    let listo = false;
+    const avance = async () => {
+      const barra = page.getByRole("progressbar", { name: "Avance del video" });
+      const hechos = await barra.getAttribute("aria-valuenow", { timeout: 1000 }).catch(() => null);
+      const total = await barra.getAttribute("aria-valuemax", { timeout: 1000 }).catch(() => null);
+      const aviso = await page
+        .getByTestId("aviso-video")
+        .innerText({ timeout: 1000 })
+        .catch(() => "");
+      return `${hechos ?? "?"} de ${total ?? "?"} cuadros${aviso ? ` · aviso: ${aviso}` : ""}`;
+    };
+    const vigilar = (async () => {
+      let ultimoLog = Date.now();
+      while (!listo) {
+        const seguir = page.getByTestId("video-seguir");
+        if (await seguir.isVisible().catch(() => false)) {
+          console.log(`[video ${calidad}] el 3D pregunta si seguir: sí`);
+          await seguir.click({ timeout: 5000 }).catch(() => undefined);
+        }
+        if (Date.now() - ultimoLog >= 30_000) {
+          ultimoLog = Date.now();
+          console.log(
+            `[video ${calidad}] ${Math.round((Date.now() - t0) / 1000)} s · ${await avance()}`,
+          );
+        }
+        await page.waitForTimeout(1000).catch(() => undefined);
+      }
+    })();
+    let descarga: Awaited<typeof descargaP>;
+    try {
+      descarga = await descargaP;
+    } catch {
+      listo = true;
+      await vigilar;
+      throw new Error(
+        `El video «${calidad}» no terminó en ${TOPE_MIN} min: iba en ${await avance()}. ` +
+          `Consola: ${consola.length ? consola.join(" | ") : "sin avisos del video"}.`,
+      );
+    }
+    listo = true;
+    await vigilar;
     const segundos = Math.round((Date.now() - t0) / 100) / 10;
     const bytes = readFileSync((await descarga.path())!);
     const entrada = new Input({
@@ -95,7 +139,9 @@ test("cuánto tarda el video del choque, por calidad", async ({ page }) => {
       alto: pista.displayHeight,
       mb: Math.round((bytes.length / 1e6) * 10) / 10,
       medicion,
+      consola,
     };
+    console.log(`[video ${calidad}] listo en ${segundos} s`);
     appendFileSync(SALIDA, JSON.stringify(fila) + "\n");
     // El MP4 y un cuadro cerca del impacto, para comparar lo que se ve (fuera del repo si es AXA).
     const carpeta = process.env.CROQUIS_VIDEO_CARPETA;
