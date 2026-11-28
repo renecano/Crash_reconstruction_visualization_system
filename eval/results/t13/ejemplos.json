@@ -2,7 +2,7 @@
   "descripcion": "Las cinco narraciones de ejemplo de punta a punta (ronda 2, C): la lectura guardada, la escena colocada como dice la narración (receta en el script), la reconstrucción, y el dictamen. Lo que dice la pantalla, sin interpretar. Chromium a 1440×900.",
   "script": "apps/web/e2e/ejemplos-ronda2.spec.ts",
   "sitio": "http://localhost:3000",
-  "fecha": "2026-11-28T21:31:25.914Z",
+  "fecha": "2026-11-28T21:40:25.988Z",
   "con_unity": true,
   "llamadas_a_claude": 0,
   "errores_de_pagina": [],
@@ -92,7 +92,7 @@
       ],
       "terreno": null,
       "analisis": [
-        "Acto 5 de 6 · Análisis · 1 de 2: Los dañosDañosA · Ford RangerB · Toyota CorollaC · Chevrolet AveoA · cara frontalel reporte no trae medidas de la deformación3.6kJenergía de deformación10.9km/hcambio de velocidad (Δv)Sin deformación permanente: en el choque absorbe 3.6 kJ y esta zona no se deforma con menos de 6 kJ (umbral de CRASH3, A²/2B en 1.9 m de ancho, con la rigidez típica de la clase (NHTSA)). Es un roce: deja rayones o pintura desprendida, sin aplastamiento que CRASH3 pueda medir.Reconstrucción física de Croquis, con las velocidades reconstruidas; perfil estimado 0 cm en todo el ancho (rigidez típica de la clase (NHTSA)).Rigidez: Mediana de pruebas frontales a 0° contra barrera rígi",
+        "Acto 5 de 6 · Análisis · 1 de 2: Los dañosDañosA · Ford RangerB · Toyota CorollaC · Chevrolet AveoA · cara frontalel reporte no trae medidas de la deformación3.2kJenergía de deformación9.7km/hcambio de velocidad (Δv)Sin deformación permanente: en el choque absorbe 3.6 kJ y esta zona no se deforma con menos de 6 kJ (umbral de CRASH3, A²/2B en 1.9 m de ancho, con la rigidez típica de la clase (NHTSA)). Es un roce: deja rayones o pintura desprendida, sin aplastamiento que CRASH3 pueda medir.Reconstrucción física de Croquis, con las velocidades reconstruidas; perfil estimado 0 cm en todo el ancho (rigidez típica de la clase (NHTSA)).Rigidez: Mediana de pruebas frontales a 0° contra barrera rígid",
         "Acto 5 de 6 · Análisis · 2 de 2: Los númerosLos númerosReconstrucción física de Croquis (inversión con las trayectorias, el impulso del choque y la evidencia del perito). velocidad previa: la que traía antes de frenar o del primer contacto; al contacto: la que traía en el instante del impacto.VehículoVelocidad previa (km/h)Al contacto en las simulaciones, p10–p50–p90 (km/h)V124 (20–32)20–26–32V20 km/h (detenido, lo dice la narración)0–0–0V30 km/h (detenido, lo dice la narración)0–0–0Verificación con el método de CESVIMétodo de CESVI: energía de deformación (McHenry) y velocidad equivalente de barrera (EBS), con las medidas del reporte. No es la misma velocidad que la de la reconstrucción fís"
       ],
       "unity": "listo",
