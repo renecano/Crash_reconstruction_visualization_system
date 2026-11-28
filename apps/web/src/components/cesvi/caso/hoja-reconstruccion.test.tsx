@@ -161,7 +161,7 @@ describe("la proyección del motociclista, aparte (René, 2026-11-28)", () => {
           distanciaM: 12,
           kmh: { min: 35, max: 58 },
           reconstruccionKmh: 85,
-          cuadra: false,
+          relacion: "no_cuadra",
           texto: "Por la proyección del motociclista a 12 m: 35–58 km/h al contacto.",
           aviso: "No cuadra con la reconstrucción: B · Italika llega al choque a 85 km/h.",
         }}

@@ -72,7 +72,7 @@ import { rigidezEnKilo } from "./verificacion";
 import { avanzar, desdeMetros, enMetros, rectanguloVehiculo, type LonLat } from "./geo";
 import { objetosDe, TIPOS_OBJETO } from "./objetos";
 import { medidasDe } from "./poses-impacto";
-import { masaDeVendedor } from "./fichas";
+import { fichaDe, masaDeModelo, masaDeVendedor } from "./fichas";
 import { arranqueSobreElEje, ejeDeLaCalle, type EjeCalle } from "./eje-calle";
 import { cruceDeLaVuelta } from "./vuelta";
 import { viasDelNivel } from "./nivel-via";
@@ -633,10 +633,16 @@ export function especDeExpediente(e0: Expediente, specId = "caso-nuevo"): Escena
     const sv = spec.vehiculos[orden.indexOf(v.id)]!;
     if (v.masa && v.masa.unidad === "kg") {
       // La de un anuncio de venta (René, 2026-11-28), con su rango y su nota: el Monte Carlo la sortea.
-      const vendedor = v.masa.fuente === "supuesto" ? masaDeVendedor(v) : null;
-      const deVendedor = vendedor && v.masa.valor === vendedor.kg ? vendedor : null;
+      // Un caso leído antes del dato de vendedor guardó la típica de la clase como supuesto (el caso 5
+      // de René: 2,425 kg): sin ficha del modelo, el supuesto pasa a ser el del vendedor. La masa que dio
+      // el perito no se toca.
+      const vendedor =
+        v.masa.fuente === "supuesto" && !fichaDe(v)?.masa_kg && !masaDeModelo(v)?.masa_kg
+          ? masaDeVendedor(v)
+          : null;
+      const deVendedor = vendedor;
       sv.masa = {
-        valor: v.masa.valor,
+        valor: deVendedor ? deVendedor.kg : v.masa.valor,
         unidad: "kg",
         ...(v.masa.fuente === "supuesto" ? { fuente: "supuesto", confianza: 0.5 } : DEL_PERITO),
         ...(deVendedor
