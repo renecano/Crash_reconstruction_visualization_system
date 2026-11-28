@@ -31,6 +31,7 @@ import {
   candadoFisico,
   finContraReposo,
   REPOSO_LEJOS_M,
+  simularAnimada,
   type FinContraReposo,
   type NoCuadra,
 } from "./candado";
@@ -1955,13 +1956,17 @@ export function interpretarResultado(
     };
   // El candado físico (René, 2026-11-24): si la cifra no cuadra con la física o con lo que reproduce
   // el 3D, no se presenta como resultado; se dice qué no cuadra y qué revisar.
+  // La escena animada se simula una sola vez: el candado y la medida contra el reposo la comparten.
+  const especAnimada = especReconstruida(rec);
+  const simulado = simularAnimada(especAnimada, opciones.relieve ?? null);
   const { noCuadra } = candadoFisico({
-    especAnimada: especReconstruida(rec),
+    especAnimada,
     relieve: opciones.relieve ?? null,
     ids: base.ids,
     velocidades,
+    simulado,
   });
-  if (!noCuadra) return conFinContraReposo(rec, opciones.relieve);
+  if (!noCuadra) return conFinContraReposo(rec, especAnimada, simulado);
   return {
     ...rec,
     noCuadra,
@@ -2164,8 +2169,12 @@ export function notaDeMuestras(r: Pick<Reconstruccion, "resultado">): string {
  * límites, la distancia («la simulación termina a X m del reposo medido»); más de `REPOSO_LEJOS_M`, con
  * el aviso de revisar (René, 2026-11-28).
  */
-function conFinContraReposo(rec: Reconstruccion, relieve: unknown): Reconstruccion {
-  const fines = finContraReposo({ especAnimada: especReconstruida(rec), relieve, ids: rec.ids });
+function conFinContraReposo(
+  rec: Reconstruccion,
+  especAnimada: Json,
+  simulado: Json | null,
+): Reconstruccion {
+  const fines = finContraReposo({ especAnimada, ids: rec.ids, simulado });
   if (!fines.length) return rec;
   const lineas = fines
     .filter((f) => f.m >= 0.5)
