@@ -290,11 +290,37 @@ const enPalabras = (z: Zona) =>
 export function escenaDeNarracion(s: SalidaCorpus, narracion: string): EscenaNarrada {
   // El vocabulario mexicano le da a cada vehículo su mención y, si falta, su clase (O5).
   const v = conVocabulario(s, narracion);
+  const leida = escenaDeConversion(expedienteDeSalida(v.salida, narracion, "perito"), narracion);
   return {
-    ...escenaDeConversion(expedienteDeSalida(v.salida, narracion, "perito"), narracion),
+    ...leida,
+    posiciones: conSalidaNarrada(leida.posiciones, narracion),
     lectura: lecturaDeNarracion(v.salida, narracion),
     menciones: v.menciones,
   };
+}
+
+/** «Proyectada hacia atrás», «fue lanzado hacia atrás»: el vehículo salió del choque para atrás. */
+const HACIA_ATRAS =
+  /\b(?:proyectad[oa]s?|lanzad[oa]s?|impulsad[oa]s?|desplazad[oa]s?|empujad[oa]s?|regres[oó]|sali[oó])\s+(?:\w+\s+){0,2}hacia\s+atr[aá]s\b/i;
+
+/**
+ * El reposo, con la dirección de salida que la narración dice en la misma oración y la lectura dejó
+ * fuera de su descripción (René, 2026-11-28, caso 5: «La motocicleta fue proyectada hacia atrás y quedó
+ * tendida … a 9 m del punto de impacto»; sin el «hacia atrás», Croquis la ponía 9 m adelante y la
+ * reconstrucción no cuadraba).
+ */
+export function conSalidaNarrada(
+  posiciones: readonly PosicionDescrita[],
+  narracion: string,
+): PosicionDescrita[] {
+  const oraciones = narracion.split(/(?<=[.;])\s+/);
+  return posiciones.map((p) => {
+    if (p.fase !== "final" || /atr[aá]s/i.test(p.descripcion) || !p.cita?.texto) return p;
+    const clave = p.cita.texto.slice(0, 40);
+    const oracion = oraciones.find((o) => o.includes(clave));
+    if (!oracion || !HACIA_ATRAS.test(oracion)) return p;
+    return { ...p, descripcion: `${p.descripcion}, proyectado hacia atrás` };
+  });
 }
 
 const CAMPOS_DE_DANO = new Set([
