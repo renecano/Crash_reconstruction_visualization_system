@@ -101,6 +101,21 @@ export function encimadoAlChocar(a: VehiculoSimulado, b: VehiculoSimulado, t: nu
 }
 
 /**
+ * La simulación de la escena animada, como la reproduce el 3D; null si el solver no la puede correr.
+ * Una sola por reconstrucción: la usan el candado y la medida contra el reposo (corre en el hilo de la
+ * página, así que no se repite).
+ */
+export function simularAnimada(especAnimada: Json, relieve?: unknown): Json | null {
+  try {
+    return reconstructionToDict(
+      reconstruct(especAnimada, { relieve: (relieve ?? null) as never }),
+    );
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Lo que no cuadra de una reconstrucción. `especAnimada` es el recorrido del 3D
  * (`especReconstruida`); `ids` traduce los ids del solver a los del expediente.
  */
@@ -111,6 +126,8 @@ export function candadoFisico(o: {
   ids: Record<string, Id>;
   velocidades: readonly Velocidad[];
   nombre?: (id: Id) => string;
+  /** La simulación de `especAnimada`, si ya se hizo (`simularAnimada`): no se repite. */
+  simulado?: Json | null;
 }): Candado {
   const fijadas = o.velocidades.filter((v) => v.previa);
   if (!fijadas.length) return { noCuadra: null };
@@ -163,14 +180,8 @@ export function candadoFisico(o: {
   }
 
   // 1 y 2. El recorrido del 3D.
-  let dict: Json;
-  try {
-    dict = reconstructionToDict(
-      reconstruct(o.especAnimada, { relieve: (o.relieve ?? null) as never }),
-    );
-  } catch {
-    return listo();
-  }
+  const dict = o.simulado !== undefined ? o.simulado : simularAnimada(o.especAnimada, o.relieve);
+  if (!dict) return listo();
   const eventos = ((dict.eventos ?? []) as { tipo: string; t: number; actores: string[] }[])
     .filter((e) => e.tipo.startsWith("impacto_"))
     .sort((a, b) => a.t - b.t);
@@ -267,15 +278,11 @@ export function finContraReposo(o: {
   especAnimada: Json;
   relieve?: unknown;
   ids: Record<string, Id>;
+  /** La simulación de `especAnimada`, si ya se hizo (`simularAnimada`): no se repite. */
+  simulado?: Json | null;
 }): FinContraReposo[] {
-  let dict: Json;
-  try {
-    dict = reconstructionToDict(
-      reconstruct(o.especAnimada, { relieve: (o.relieve ?? null) as never }),
-    );
-  } catch {
-    return [];
-  }
+  const dict = o.simulado !== undefined ? o.simulado : simularAnimada(o.especAnimada, o.relieve);
+  if (!dict) return [];
   const simulados = (dict.vehiculos ?? []) as VehiculoSimulado[];
   const out: FinContraReposo[] = [];
   for (const sv of (o.especAnimada.vehiculos ?? []) as Json[]) {

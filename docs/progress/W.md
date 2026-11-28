@@ -1756,3 +1756,52 @@ En local, con #413 y la caché vacía:
   La prueba `e2e/maqueta-suave.spec.ts` (`@flujo`, croquis pericial y maqueta) mide cuadro a cuadro que cada vehículo avanza hacia adelante y parejo, y que la barra avanza lo que pasó de reloj. Antes, la barra se desfasaba hasta 0.0068 s en un cuadro; después, menos de 0.002 s en todos. 2/2 en verde en local.
 
 - **2026-11-28 · El video del 3D, rápido** (ADR 0148; PR `feat/w-video-rapido`). En la Mac M1, el choque de AXA con la cámara automática (13.23 s de video) tardaba 16.6 min en producción y ahora tarda **124 s en «Rápido»** y **7.4 min en «Máxima calidad»** (`eval/results/video_medicion.jsonl`). La mayor parte del tiempo se iba en leer todos los cuadros de Unity: ahora se toma solo uno por instante, y codificar bajó de 476 a 4 ms por cuadro. El nivel y la resolución quedan fijos mientras se graba (puente `calidad.escala`, #416), y el modo se mide antes de grabar con una meta de 2 min en «Rápido» y 10 min en «Máxima». Pendiente: medir en la laptop con tarjeta integrada con `e2e/video-medicion.spec.ts`.
+
+## Caso 5, caso 7, reposos, Searle y la masa del camión de volteo (2026-11-28, tarde y noche) · #429–#434
+
+**Poste (#427, #429).** Medido dos veces en el navegador de producción: 50 km/h (47–52) las dos veces. René dio el visto bueno; el índice y el guion lo dicen con su motivo. Vuelve a la demo.
+
+**Caso 5, camión contra moto (#431, #434).**
+
+- Las 14 m de huellas antes del impacto sí entraban como evidencia (`marcas_frenado`, `antes_impacto`).
+- La moto quedaba 9 m **adelante** de un choque de frente: «proyectada hacia atrás» estaba fuera de la descripción de la lectura. `conSalidaNarrada` lo agrega cuando la oración lo dice (#431).
+- La masa del International 4300 de volteo (#434, René): supuesto declarado y visible de un anuncio de venta (truckpaper.com 257197827: GVWR 33,000 lb, vacío aprox. 15,000 lb), marcado como dato de un vendedor, no del fabricante. Va con 6,800 kg y rango de 6,000 a 8,000 que sortea el Monte Carlo; si iba cargado, el perito la sube hasta unos 15,000 kg. Antes tomaba la típica de su clase, 2,425 kg, de camionetas ligeras. Registrado en `data/SOURCES.md`.
+
+| Masa del camión     | Camión antes de frenar | Camión al contacto | Moto al contacto (p10–p90, mediana) | Searle (12 m) |
+| ------------------- | ---------------------- | ------------------ | ----------------------------------- | ------------- |
+| 2,425 kg (antes)    | 57 (52–60)             | 27                 | 24–126, 63                          | 35–58         |
+| 6,800 kg            | 56 (51–59)             | 26                 | 9–123, 69                           | 35–58         |
+| 15,000 kg (cargado) | 56 (51–59)             | 25                 | 8–123, 74                           | 35–58         |
+
+Node, la escena de producción con el reposo de la moto corregido, 32/128 muestras.
+
+- **Searle se compara por rangos** (#434). Cuadra si el rango de la moto al contacto (p10–p90) toca el de Searle. Con la mediana sola, el caso 5 decía «no cuadra» aunque la reconstrucción contiene todo el rango de Searle. Ahora cuadra, y el texto dice que la proyección acota a la moto. El aviso sale solo si los rangos no se tocan.
+
+**Caso 7, Lerdo de Tejada y Nicolás Bravo (#430).** El buscador no reconocía un cruce narrado sin tipo de vía. Caía a la búsqueda por calle, perdía «en el centro de Toluca» y ofrecía los 4 cruces. Ahora `cruceSinTipo` lo reconoce. Con «centro», si los demás cruces quedan a 1 km o más y al doble de distancia o más, se queda con el más cercano al centro: el de la colonia Centro, a 100 m; el siguiente está a 1.7 km. La seguridad queda en media, con el aviso de los otros tres.
+
+**Reposos (#432).**
+
+- El 2D (Reconstrucción y dictamen) dibuja el reposo medido punteado, con «A medido». El 3D lo muestra como el fantasma «Reposo medido», sin build nuevo de Unity.
+- Los límites dicen «la simulación termina a X m del reposo medido». Arriba de 3 m, un ancho de carril (`REPOSO_LEJOS_M`), sale un aviso junto a la cifra.
+- Hoy: AXA V2 3.9 m y el Sentra del poste 3.4 m, con aviso; alcance 1.7 y 2.9 m; los demás ejemplos, menos de 1 m.
+
+**Searle (#433).** La proyección del motociclista, aparte, en la Reconstrucción y en el dictamen, con su rango, su fuente y un aviso si no cuadra. No cambia la cifra principal.
+
+**E2E y carambola (`perf/w-una-simulacion-animada`).**
+
+- La carambola se agotaba a los 180 s en casi todas las corridas lentas del E2E (6.5 a 9.7 min; tres canceladas a los 10). Pasaba al reintentar, y el reintento costaba unos 4 min.
+- Causa, reproducida en local con traza: `/api/lugar/narrado` iba a la red real (Overpass). Si respondía después del primer choque (3.1 s en el intento frío), el mapa se alejaba a las opciones del buscador (zoom 13.5) y el choque quedaba fuera de la vista. Además, `tocarEnMetros` hacía click fuera de la página y Playwright lo reintentaba hasta el tope.
+- Arreglos:
+  - En la app, una búsqueda que llega tarde ya no mueve el mapa si el perito ya marcó el choque. Esto también le pasaba a un perito con la red lenta.
+  - `sinRed` intercepta la búsqueda narrada.
+  - `tocarEnMetros` falla en seguida si el punto queda fuera del mapa.
+- La escena animada se simula una sola vez por reconstrucción (`simularAnimada`): el candado y la medida contra el reposo la comparten. Antes eran dos simulaciones en el hilo de la página, por cada pasada.
+- Medido en local, con el servidor recién levantado: la carambola en frío se agotaba a los 3.0 min (1 de 3) y ahora pasa en 1.1 min (3 de 3, 1.1, 0.9 y 1.0 min). Las 8 e2e `@flujo` que usan `sinRed` pasan con 2 workers.
+
+**Pendientes.**
+
+- La ficha oficial del International 4300; hoy es dato de un vendedor.
+- El arreglo del solver para el reposo, después de la demo.
+- «De poniente a oriente» se busca como destino del sentido. No mueve el mapa, pero geocodifica un texto que no es un lugar. Va a «Endurecimiento pendiente».
+
+**Siguiente paso concreto:** la tanda t13 con el colaborador (vigente; unos 58 min). Si sale bien, publicar el build y el manifiesto.

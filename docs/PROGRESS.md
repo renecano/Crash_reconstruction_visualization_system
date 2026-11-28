@@ -2465,6 +2465,7 @@ Rama `feat/r11-render-retomable`. El colaborador cerró la corrida del 2026-11-0
 
 ### Endurecimiento pendiente
 
+- **«En sentido poniente a oriente» se busca como destino** (2026-11-28, visto en la e2e de la carambola). `separarLugarYSentido` toma «poniente a oriente» como el destino del sentido y la app lo geocodifica (`/api/lugar?q=poniente a oriente`). No mueve el mapa, pero el rumbo propuesto podría salir de un punto que no es un lugar. Un sentido cardinal debería dar el rumbo directo, sin buscar.
 - **Reconstruir volcaduras** (René, 2026-11-28: después de la demo). Hoy una volcadura sin choque se dice y no se calcula: «Croquis todavía no reconstruye volcaduras: puedes usar el croquis y el dictamen sin cifra de velocidad» (`packages/cesvi/src/volcadura.ts`). Lo que falta, con las horas estimadas:
   1. **Velocidad por tramos:** derrape en pavimento, surcos en terracería y vueltas con arrastre de 0.4 a 0.5 g, cada uno con su fuente (en `data/SOURCES.md`). En Python y TS con paridad, con huellas que lleven su superficie y su fase. De 12 a 16 h.
   2. **Evento «volcadura» y criterio de tropiezo sin objeto** (en la orilla o en el surco), desde el flujo del perito. De 4 a 6 h.

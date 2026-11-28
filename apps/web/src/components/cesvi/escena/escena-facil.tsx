@@ -612,6 +612,14 @@ export function EscenaFacil({
     seguridad?: "alta" | "media" | "baja";
   } | null>(null);
   const yaBuscado = useRef(false);
+  // ¿El perito ya marcó el primer choque? La búsqueda del lugar narrado puede llegar tarde (la red
+  // lenta: 3 s o más): entonces ya no mueve el mapa, que el perito está usando ahí (2026-11-28: el
+  // mapa se alejaba a las opciones del buscador y el choque recién marcado quedaba fuera de la vista).
+  const choqueMarcado = useRef(false);
+  const hayChoque = Boolean(estado.puntos[1]);
+  useEffect(() => {
+    choqueMarcado.current = hayChoque;
+  }, [hayChoque]);
   // Vivo mientras la escena está montada (en desarrollo React monta los efectos dos veces: la búsqueda
   // de la primera vuelta debe poder terminar).
   const montada = useRef(false);
@@ -670,13 +678,14 @@ export function EscenaFacil({
               // en la Ciudad de México con un resultado en Zinacantepec).
               const lats = res.opciones!.map((o) => o.punto.lat);
               const lons = res.opciones!.map((o) => o.punto.lon);
-              mapa.current?.fitBounds(
-                [
-                  [Math.min(...lons), Math.min(...lats)],
-                  [Math.max(...lons), Math.max(...lats)],
-                ],
-                { padding: 80, maxZoom: 16, duration: 600 },
-              );
+              if (!choqueMarcado.current)
+                mapa.current?.fitBounds(
+                  [
+                    [Math.min(...lons), Math.min(...lats)],
+                    [Math.max(...lons), Math.max(...lats)],
+                  ],
+                  { padding: 80, maxZoom: 16, duration: 600 },
+                );
             } else {
               setLugarNarrado(res.punto);
               setBusquedaNarrada({
@@ -711,7 +720,7 @@ export function EscenaFacil({
               .then((r) => (r.ok ? r.json() : null))
               .then((d: { resultados?: OpcionLugar[] } | null) => {
                 const z = d?.resultados?.[0];
-                if (z && montada.current)
+                if (z && montada.current && !choqueMarcado.current)
                   mapa.current?.easeTo({ center: [z.lon, z.lat], zoom: 13 });
               })
               .catch(() => undefined);
