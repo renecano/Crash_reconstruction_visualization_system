@@ -1,9 +1,8 @@
 # Paso: visor
 # Comando: node tools/unity/visor-local.mjs copia
 # Carpeta: C:\Users\MrKan\Documents\Proyecto Cesvi\Croquis
-# Inicio: 2026-11-28 15:26:46
+# Inicio: 2026-11-28 15:36:05
 
-Bajando el build a288a754f3f2df4e del release de GitHub (no de Blob)...
 Copia lista en C:\Users\MrKan\Documents\Proyecto Cesvi\Croquis\.cache\visor-unity\a288a754f3f2df4e
 
-# Fin: 2026-11-28 15:26:49 · ok · 0.1 min
+# Fin: 2026-11-28 15:36:05 · ok · 0 min
