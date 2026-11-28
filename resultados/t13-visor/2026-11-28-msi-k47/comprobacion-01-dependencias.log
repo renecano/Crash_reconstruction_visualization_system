@@ -1,14 +1,11 @@
 # Paso: dependencias
 # Comando: pnpm install --frozen-lockfile
 # Carpeta: C:\Users\MrKan\Documents\Proyecto Cesvi\Croquis
-# Inicio: 2026-11-28 15:26:39
+# Inicio: 2026-11-28 15:36:00
 
 Scope: all 10 workspace projects
-Update available! 12.11.2 → 12.23.0.
-Changelog: https://pnpm.io/v/12.23.0
-To update, run: Invoke-WebRequest https://get.pnpm.io/install.ps1 -UseBasicParsing | Invoke-Expression
 ✓ Lockfile passes supply-chain policies (verified 2d ago)
 Lockfile is up to date, resolution step is skipped
-Done in 379ms using pnpm v12.11.2
+Done in 85ms using pnpm v12.11.2
 
-# Fin: 2026-11-28 15:26:40 · ok · 0 min
+# Fin: 2026-11-28 15:36:00 · ok · 0 min
