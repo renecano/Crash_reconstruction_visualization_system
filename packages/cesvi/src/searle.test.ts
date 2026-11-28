@@ -33,34 +33,63 @@ describe("la proyección del motociclista, con Searle", () => {
       [{ vehiculo: "V2", impacto: { p10: 40, p50: 45, p90: 50 } }],
       caso5,
     );
-    expect(dentro).toMatchObject({ vehiculo: "V2", distanciaM: 12, cuadra: true, aviso: null });
+    expect(dentro).toMatchObject({
+      vehiculo: "V2",
+      distanciaM: 12,
+      relacion: "cuadra",
+      aviso: null,
+    });
     expect(dentro!.texto).toMatch(
       /^Por la proyección del motociclista a 12 m: 35–58 km\/h al contacto \(fórmula de Searle, SAE 831622 y 930659;/,
     );
     expect(dentro!.texto).toMatch(/no cambia la cifra principal\.$/);
-    // Una reconstrucción muy abierta (caso 5: 9–123 km/h al contacto) contiene a Searle: cuadra, y Searle
-    // la acota; con la mediana sola (69) daba «no cuadra».
-    const abierta = contrasteSearle(
-      e,
-      [{ vehiculo: "V2", impacto: { p10: 9, p50: 69, p90: 123 } }],
-      caso5,
-      () => "B · Italika",
-    );
-    expect(abierta).toMatchObject({ cuadra: true, aviso: null });
-    expect(abierta!.texto).toMatch(
-      /La reconstrucción deja a B · Italika entre 9–123 km\/h al contacto: la proyección lo acota\.$/,
-    );
     const fuera = contrasteSearle(
       e,
       [{ vehiculo: "V2", impacto: { p10: 80, p50: 85, p90: 95 } }],
       caso5,
       () => "B · Italika",
     );
-    expect(fuera!.cuadra).toBe(false);
+    expect(fuera!.relacion).toBe("no_cuadra");
     expect(fuera!.aviso).toMatch(
       /^No cuadra con la reconstrucción: B · Italika llega al choque entre 80–95 km\/h, fuera de 35–58 km\/h/,
     );
-    expect(contrasteSearle(e, [], caso5)).toMatchObject({ cuadra: null, aviso: null });
+    expect(contrasteSearle(e, [], caso5)).toMatchObject({ relacion: null, aviso: null });
     expect(contrasteSearle({ ...e, vehiculos: [e.vehiculos[0]!] }, [], caso5)).toBeNull();
+  });
+
+  it("una reconstrucción mucho más ancha no «cuadra»: Searle la acota (René, 2026-11-28)", () => {
+    // Caso 5: el camión de volteo (6,800 kg) y la Italika (99 kg); la moto queda entre 9 y 123 km/h.
+    const conMasas = {
+      ...e,
+      vehiculos: [
+        {
+          id: "V1",
+          clase: "camion_unitario",
+          masa: { valor: 6800, unidad: "kg", fuente: "supuesto" },
+        },
+        { id: "V2", clase: "motocicleta", masa: { valor: 99, unidad: "kg", fuente: "supuesto" } },
+      ],
+    } as unknown as Expediente;
+    const ancha = [{ vehiculo: "V2", impacto: { p10: 9, p50: 69, p90: 123 } }];
+    const s = contrasteSearle(conMasas, ancha, caso5, () => "B · Italika")!;
+    expect(s).toMatchObject({ relacion: "acota", aviso: null });
+    expect(s.texto).toMatch(
+      /^La reconstrucción sola deja a la moto entre 9 y 123 km\/h \(su choque casi no mueve al camión\); la proyección del motociclista a 12 m la acota a 35–58 km\/h \(Searle\)\. Fuente: fórmula de Searle/,
+    );
+    expect(s.texto).not.toMatch(/cuadra/);
+    // Sin masas (o con masas parecidas) no se dice por qué: solo lo que se sabe.
+    const sinMasas = contrasteSearle(e, ancha, caso5)!;
+    expect(sinMasas.relacion).toBe("acota");
+    expect(sinMasas.texto).toMatch(
+      /^La reconstrucción sola deja a la moto entre 9 y 123 km\/h; la proyección/,
+    );
+    // Menos del doble de ancho: cuadra, sin el texto de «acota».
+    const parecida = contrasteSearle(
+      e,
+      [{ vehiculo: "V2", impacto: { p10: 30, p50: 45, p90: 70 } }],
+      caso5,
+    )!;
+    expect(parecida.relacion).toBe("cuadra");
+    expect(parecida.texto).toMatch(/^Por la proyección del motociclista/);
   });
 });
