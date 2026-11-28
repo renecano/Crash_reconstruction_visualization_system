@@ -759,7 +759,9 @@ namespace Croquis.Visor
                 vista.Terreno = terreno;
                 // Su propio daño (el de su `resultado`), en su instante: con otra velocidad, otra deformación.
                 Omisiones.Intentar("el daño de la versión de " + v.Id, () => vista.Dano = DanoVista.Preparar(go.transform, v, version));
-                vista.Letrero = EtiquetaMundo.CrearDestacada(go.transform, letrero);
+                // Un solo letrero por versión (ensayo de la demo, 2026-11-28: en la carambola los tres
+                // «Versión declarada» se encimaban): sobre el primer vehículo que se dibuja.
+                vista.Letrero = fantasmas.Count == 0 ? EtiquetaMundo.CrearDestacada(go.transform, letrero) : null;
                 vista.AltoLetrero = (float)(v.Dimensiones?.AltoM ?? 1.5) + 0.7f;
                 fantasmas.Add(vista);
             }

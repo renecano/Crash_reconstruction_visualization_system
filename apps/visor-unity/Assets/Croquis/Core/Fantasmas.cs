@@ -69,7 +69,13 @@ namespace Croquis.Core
         /// <summary>El letrero que va sobre cada vehículo de la versión, siempre a la vista.</summary>
         public static string Letrero(string etiqueta)
         {
-            return EsHipotesis(etiqueta) ? "Hipótesis" : "Versión declarada";
+            if (EsHipotesis(etiqueta))
+            {
+                return "Hipótesis";
+            }
+
+            // El reposo medido (René, 2026-11-28) no es lo que declaró nadie: se llama como es.
+            return etiqueta != null && etiqueta.Trim().ToLowerInvariant().Contains("reposo medido") ? "Reposo medido" : "Versión declarada";
         }
 
         /// <summary>

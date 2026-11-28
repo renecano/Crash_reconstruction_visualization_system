@@ -909,7 +909,10 @@ export function VisorUnity({
             {minimapa ? "Ocultar minimapa" : "Mostrar minimapa"}
           </button>
           {/* El video es de la reconstrucción: con una versión a la vista no se ofrece. */}
-          {intervalo && !vClave ? (
+          {/* Con una hipótesis encima no hay video; con el reposo medido sí (es parte de la
+              reconstrucción, no otra versión): sin él, la carambola y el alcance del ensayo de la
+              demo se quedaban sin video (2026-11-28). */}
+          {intervalo && (!vClave || vClave === "reposo-medido") ? (
             <button
               type="button"
               className="boton-secundario boton-compacto"
