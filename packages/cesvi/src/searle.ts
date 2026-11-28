@@ -11,7 +11,7 @@
  */
 import { vehicleSpeedRangeFromThrow } from "@croquis/solver-ts";
 import type { Expediente } from "./corpus";
-import { kmhConUnidad, metros } from "./formato";
+import { metros } from "./formato";
 
 /** Fricción cuerpo–asfalto (Searle 1983, `friction.json`: `cuerpo_peaton.asfalto`). */
 export const MU_CUERPO_ASFALTO: readonly [number, number] = [0.55, 0.75];
@@ -61,7 +61,10 @@ export interface ContrasteSearle {
  */
 export function contrasteSearle(
   e: Expediente,
-  velocidades: readonly { vehiculo: string; impacto?: { p50?: number } | null }[],
+  velocidades: readonly {
+    vehiculo: string;
+    impacto?: { p10?: number; p50?: number; p90?: number } | null;
+  }[],
   narracion: string | null | undefined,
   nombre: (id: string) => string = (id) => id,
 ): ContrasteSearle | null {
@@ -69,16 +72,33 @@ export function contrasteSearle(
   const d = distanciaDelMotociclista(narracion);
   if (!moto || d === null) return null;
   const kmh = velocidadPorProyeccion(d);
-  const rec = velocidades.find((v) => v.vehiculo === moto.id)?.impacto?.p50 ?? null;
-  const cuadra = rec === null ? null : rec >= kmh.min - 1 && rec <= kmh.max + 1;
+  const imp = velocidades.find((v) => v.vehiculo === moto.id)?.impacto ?? null;
+  const rec = imp?.p50 ?? null;
+  // Se compara el rango de la reconstrucción (p10–p90 al contacto) con el de Searle: cuadra si se
+  // tocan. Con la mediana sola, una reconstrucción que deja la moto muy abierta (9–123 km/h en el
+  // caso 5) daba «no cuadra» aunque contiene todo el rango de Searle (René, 2026-11-28).
+  const lo = imp?.p10 ?? rec;
+  const hi = imp?.p90 ?? rec;
+  const cuadra =
+    lo === null || lo === undefined || hi === null || hi === undefined
+      ? null
+      : hi >= kmh.min - 1 && lo <= kmh.max + 1;
   const rango = `${Math.round(kmh.min)}–${Math.round(kmh.max)} km/h`;
+  const recRango =
+    lo !== null && lo !== undefined && hi !== null && hi !== undefined
+      ? `${Math.round(lo)}–${Math.round(hi)} km/h`
+      : null;
+  const acota =
+    cuadra && recRango && lo! < kmh.min - 1 && hi! > kmh.max + 1
+      ? ` La reconstrucción deja a ${nombre(moto.id)} entre ${recRango} al contacto: la proyección lo acota.`
+      : "";
   const texto =
     `Por la proyección del motociclista a ${metros(d, 0)}: ${rango} al contacto (fórmula de Searle, SAE 831622 y 930659; ` +
     `fricción del cuerpo en asfalto ${MU_CUERPO_ASFALTO[0]}–${MU_CUERPO_ASFALTO[1]}, Searle 1983; factor de proyección ` +
-    `${FACTOR_PROYECCION[0]}–${FACTOR_PROYECCION[1]} y salida desde ${ALTURA_MOTOCICLISTA_M} m, supuestos). Es una estimación aparte, para contrastar: no cambia la cifra principal.`;
+    `${FACTOR_PROYECCION[0]}–${FACTOR_PROYECCION[1]} y salida desde ${ALTURA_MOTOCICLISTA_M} m, supuestos). Es una estimación aparte, para contrastar: no cambia la cifra principal.${acota}`;
   const aviso =
     cuadra === false
-      ? `No cuadra con la reconstrucción: ${nombre(moto.id)} llega al choque a ${kmhConUnidad(rec, "reconstruccion")}, fuera de ${rango}. Revisa la distancia del motociclista y las posiciones.`
+      ? `No cuadra con la reconstrucción: ${nombre(moto.id)} llega al choque entre ${recRango}, fuera de ${rango}. Revisa la distancia del motociclista y las posiciones.`
       : null;
   return { vehiculo: moto.id, distanciaM: d, kmh, reconstruccionKmh: rec, cuadra, texto, aviso };
 }

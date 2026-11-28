@@ -27,26 +27,40 @@ describe("la proyección del motociclista, con Searle", () => {
     expect(max).toBeCloseTo(57.9, 0);
   });
 
-  it("aparte: el texto con su fuente; si la reconstrucción cae fuera, el aviso", () => {
-    const dentro = contrasteSearle(e, [{ vehiculo: "V2", impacto: { p50: 45 } }], caso5);
+  it("aparte: el texto con su fuente; si los rangos no se tocan, el aviso", () => {
+    const dentro = contrasteSearle(
+      e,
+      [{ vehiculo: "V2", impacto: { p10: 40, p50: 45, p90: 50 } }],
+      caso5,
+    );
     expect(dentro).toMatchObject({ vehiculo: "V2", distanciaM: 12, cuadra: true, aviso: null });
     expect(dentro!.texto).toMatch(
       /^Por la proyección del motociclista a 12 m: 35–58 km\/h al contacto \(fórmula de Searle, SAE 831622 y 930659;/,
     );
     expect(dentro!.texto).toMatch(/no cambia la cifra principal\.$/);
+    // Una reconstrucción muy abierta (caso 5: 9–123 km/h al contacto) contiene a Searle: cuadra, y Searle
+    // la acota; con la mediana sola (69) daba «no cuadra».
+    const abierta = contrasteSearle(
+      e,
+      [{ vehiculo: "V2", impacto: { p10: 9, p50: 69, p90: 123 } }],
+      caso5,
+      () => "B · Italika",
+    );
+    expect(abierta).toMatchObject({ cuadra: true, aviso: null });
+    expect(abierta!.texto).toMatch(
+      /La reconstrucción deja a B · Italika entre 9–123 km\/h al contacto: la proyección lo acota\.$/,
+    );
     const fuera = contrasteSearle(
       e,
-      [{ vehiculo: "V2", impacto: { p50: 85 } }],
+      [{ vehiculo: "V2", impacto: { p10: 80, p50: 85, p90: 95 } }],
       caso5,
       () => "B · Italika",
     );
     expect(fuera!.cuadra).toBe(false);
     expect(fuera!.aviso).toMatch(
-      /^No cuadra con la reconstrucción: B · Italika llega al choque a 85/,
+      /^No cuadra con la reconstrucción: B · Italika llega al choque entre 80–95 km\/h, fuera de 35–58 km\/h/,
     );
-    // Sin cifra de la reconstrucción, la estimación va sola.
     expect(contrasteSearle(e, [], caso5)).toMatchObject({ cuadra: null, aviso: null });
-    // Sin moto, nada.
     expect(contrasteSearle({ ...e, vehiculos: [e.vehiculos[0]!] }, [], caso5)).toBeNull();
   });
 });
