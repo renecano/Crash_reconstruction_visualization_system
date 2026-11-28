@@ -31,6 +31,7 @@ import {
   candadoFisico,
   finContraReposo,
   REPOSO_LEJOS_M,
+  simularAnimada,
   type FinContraReposo,
   type NoCuadra,
 } from "./candado";
@@ -71,6 +72,7 @@ import { rigidezEnKilo } from "./verificacion";
 import { avanzar, desdeMetros, enMetros, rectanguloVehiculo, type LonLat } from "./geo";
 import { objetosDe, TIPOS_OBJETO } from "./objetos";
 import { medidasDe } from "./poses-impacto";
+import { masaDeVendedor } from "./fichas";
 import { arranqueSobreElEje, ejeDeLaCalle, type EjeCalle } from "./eje-calle";
 import { cruceDeLaVuelta } from "./vuelta";
 import { viasDelNivel } from "./nivel-via";
@@ -630,11 +632,21 @@ export function especDeExpediente(e0: Expediente, specId = "caso-nuevo"): Escena
   for (const v of vehiculos) {
     const sv = spec.vehiculos[orden.indexOf(v.id)]!;
     if (v.masa && v.masa.unidad === "kg") {
+      // La de un anuncio de venta (René, 2026-11-28), con su rango y su nota: el Monte Carlo la sortea.
+      const vendedor = v.masa.fuente === "supuesto" ? masaDeVendedor(v) : null;
+      const deVendedor = vendedor && v.masa.valor === vendedor.kg ? vendedor : null;
       sv.masa = {
         valor: v.masa.valor,
         unidad: "kg",
         ...(v.masa.fuente === "supuesto" ? { fuente: "supuesto", confianza: 0.5 } : DEL_PERITO),
+        ...(deVendedor
+          ? { rango: deVendedor.rango, nota: `Supuesto: ${deVendedor.fuente}.`.slice(0, 300) }
+          : {}),
       };
+      if (deVendedor)
+        limites.push(
+          `${v.id} (${deVendedor.que}): su masa vacía, ${Math.round(deVendedor.kg).toLocaleString("en-US")} kg (de ${deVendedor.rango[0].toLocaleString("en-US")} a ${deVendedor.rango[1].toLocaleString("en-US")} kg), es un supuesto de un anuncio de venta, no del fabricante (${deVendedor.fuente}). Si iba cargado, súbela hasta su peso bruto, unos ${deVendedor.bruto.toLocaleString("en-US")} kg.`,
+        );
     }
     // La velocidad que dice o describe la narración, la que dio el perito o la típica de la vía
     // (ronda 4): un supuesto declarado con su rango, que solo pesa si la evidencia no la fija.
@@ -1944,13 +1956,17 @@ export function interpretarResultado(
     };
   // El candado físico (René, 2026-11-24): si la cifra no cuadra con la física o con lo que reproduce
   // el 3D, no se presenta como resultado; se dice qué no cuadra y qué revisar.
+  // La escena animada se simula una sola vez: el candado y la medida contra el reposo la comparten.
+  const especAnimada = especReconstruida(rec);
+  const simulado = simularAnimada(especAnimada, opciones.relieve ?? null);
   const { noCuadra } = candadoFisico({
-    especAnimada: especReconstruida(rec),
+    especAnimada,
     relieve: opciones.relieve ?? null,
     ids: base.ids,
     velocidades,
+    simulado,
   });
-  if (!noCuadra) return conFinContraReposo(rec, opciones.relieve);
+  if (!noCuadra) return conFinContraReposo(rec, especAnimada, simulado);
   return {
     ...rec,
     noCuadra,
@@ -2153,8 +2169,12 @@ export function notaDeMuestras(r: Pick<Reconstruccion, "resultado">): string {
  * límites, la distancia («la simulación termina a X m del reposo medido»); más de `REPOSO_LEJOS_M`, con
  * el aviso de revisar (René, 2026-11-28).
  */
-function conFinContraReposo(rec: Reconstruccion, relieve: unknown): Reconstruccion {
-  const fines = finContraReposo({ especAnimada: especReconstruida(rec), relieve, ids: rec.ids });
+function conFinContraReposo(
+  rec: Reconstruccion,
+  especAnimada: Json,
+  simulado: Json | null,
+): Reconstruccion {
+  const fines = finContraReposo({ especAnimada, ids: rec.ids, simulado });
   if (!fines.length) return rec;
   const lineas = fines
     .filter((f) => f.m >= 0.5)
