@@ -251,7 +251,7 @@ export function VisorCasoUnity({
       >
         <VisorUnity
           escena={escena}
-          version={presentar ? null : (version ?? (conReposoLejos ? versionReposo : null))}
+          version={(presentar ? null : version) ?? (conReposoLejos ? versionReposo : null)}
           piso={pisoReal.piso}
           relieve={r.relieve ?? null}
           paisaje={paisaje}
