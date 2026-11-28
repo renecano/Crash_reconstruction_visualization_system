@@ -1808,3 +1808,26 @@ Node, la escena de producción con el reposo de la moto corregido, 32/128 muestr
 **Siguiente paso concreto:** la tanda t13 con el colaborador (vigente; unos 58 min). Si sale bien, publicar el build y el manifiesto.
 
 - **2026-11-28 · Las etiquetas del 2D, sin tocarse ni salirse** (ensayo de la demo). Ahora dos etiquetas vecinas dejan aire entre sí («A3» y «P3» se tocaban en el atropello), y ninguna se sale del marco: «C medido» quedaba cortada en la carambola. El encuadre incluye los reposos medidos. Antes y después en `docs/cesvi/ronda-4/evidencia/etiquetas-2d/`; se actualizaron los snapshots aprobados del croquis (25/25).
+
+## Tanda 13, casos 5 y 7 de la demo y los casos para presentar (2026-11-28, noche) · #441, `fix/w-casos-5-7`
+
+**El video de la tanda 13 (#441).** `video-integrada` se detuvo a los 60 min, sin ninguna medición. Había dos esperas sin límite:
+
+- El codificador H.264 (`source.add`, `finalize`, `start` y `cancel`): uno por hardware atorado sin lanzar error nunca llegaba al reintento por software de #364. Ahora cada paso tiene tope (30 s por cuadro, 15 s para abrir, 90 s para cerrar); al pasarlo se lanza `CodificadorAtorado` y se usa el siguiente codificador. Prueba: un codificador por hardware que nunca responde pasa al de software.
+- La prueba buscaba «Seguir» solo durante 90 s. Ahora lo oprime cuando aparezca, escribe su avance cada 30 s y los avisos `Video:` de la consola, y falla a los 15 min por calidad, con el cuadro en que iba.
+
+**Caso 5 (International contra Italika, de frente, MEX 134).** La escena ponía el choque en el cruce con Calle Nicolás Bravo (una calle del pueblo), el camión en esa calle de sur a norte y la moto en la carretera de este a oeste: un choque en cruz. La t13 dio «no cuadra» y, con las calles guardadas en producción, la moto salía a 0 km/h. Había tres causas:
+
+- En el mapa la carretera se llama solo «Calzada al Pacífico», sin número. Ahora también se reconoce por el nombre que la narración le da entre paréntesis.
+- «En dirección a Toluca a unos 60 km/h según su conductor» se buscaba completo. Ahora el destino es «Toluca».
+- «En sentido contrario» solo funcionaba si el otro vehículo tenía un punto cardinal. Ahora toma el sentido ya resuelto del primero, aunque salga de su destino.
+
+Con las calles del caso (`data/cesvi/grabaciones/presentar/caso5-lugar.json`): el camión a **56 km/h (51–57)** antes de frenar y unos 24 al chocar, sin «no cuadra». Searle acota a la moto: «la reconstrucción sola la deja entre 28 y 122 km/h; la proyección la acota a 35–58 km/h». Prueba: `escena-caso5.test.ts` (pesada).
+
+**Caso 7 (CB190R contra Versa).** «Circulaba sobre Lerdo de Tejada» y «sobre Nicolás Bravo de sur a norte» no llevan «calle» ni «avenida»: ningún vehículo tenía calle narrada, y el Versa quedaba en Nicolás Bravo hacia el norte. Ahora se leen los nombres sin tipo de vía justo después de «circulaba sobre» o «circulaba por». La moto va de sur a norte y el Versa de oeste a este (le pega en el costado derecho). Prueba: `escena-caso7.test.ts`.
+
+**El 2D (casos 3 y 4).** Lo arregló #440 de Alberto; aquí van sus pruebas: dos etiquetas vecinas con hueco, una etiqueta junto al borde acomodada adentro y el reposo medido lejano dentro del croquis.
+
+**Cifras publicadas:** `cifras-ronda4.test.ts` en esta rama y en main (7595258d) dan lo mismo: AXA, los cinco ejemplos y las narraciones, sin una sola diferencia.
+
+**Casos para presentar:** `docs/ronda-final/casos-para-presentar.txt` (narraciones nuestras, no textos de CESVI), la misma versión del ensayo. Los casos 5 y 7 de `final-unity` y `demo-local -Despues video-medicion` pasan de `release/t13` a main, para la tanda 14.

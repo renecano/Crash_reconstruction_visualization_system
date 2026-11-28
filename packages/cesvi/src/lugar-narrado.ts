@@ -56,7 +56,7 @@ const tramo = (texto: string, i: number, largo: number) => texto.slice(i, i + la
 
 /** Lo que va después de «rumbo a» hasta el fin de la idea. */
 const FIN_DESTINO =
-  /\s*(?:[,;.:]|\s(?:y|e|cuando|donde|para|pero|al\s+llegar|a\s+la\s+altura|a\s+exceso|a\s+\d|,)\s).*$/i;
+  /\s*(?:[,;.:]|\s(?:y|e|cuando|donde|para|pero|al\s+llegar|a\s+la\s+altura|a\s+exceso|a\s+\d|a\s+unos?|a\s+aproximadamente|aproximadamente|segun|a\s+(?:una|baja|alta|gran)\s+velocidad|,)\s).*$/i;
 
 /** Separa el lugar del sentido en una frase de la narración o en la descripción del lugar. */
 export function separarLugarYSentido(texto: string | null | undefined): LugarYSentido {
