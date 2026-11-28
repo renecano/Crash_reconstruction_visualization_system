@@ -55,6 +55,7 @@ export * from "./objetos-narrados";
 export * from "./velocidad-narrada";
 export * from "./contra-narracion";
 export * from "./candado";
+export * from "./searle";
 export * from "./obstaculos";
 export * from "./obstaculos-rigidos";
 export * from "./lugar-narrado";

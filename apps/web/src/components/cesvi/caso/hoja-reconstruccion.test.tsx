@@ -130,3 +130,27 @@ describe("la cifra muy por arriba del límite de la vía (René, 2026-11-26)", (
     expect(screen.queryByTestId("sobre-el-limite")).toBeNull();
   });
 });
+
+describe("la proyección del motociclista, aparte (René, 2026-11-28)", () => {
+  it("se ve junto a la cifra, con su aviso si no cuadra", () => {
+    render(
+      <CifraReconstruccion
+        r={reconstruccion(50, 45, 55)}
+        nombres={{ V2: "B · Italika" }}
+        decisiones={[]}
+        onRepetir={() => undefined}
+        searle={{
+          vehiculo: "V2",
+          distanciaM: 12,
+          kmh: { min: 35, max: 58 },
+          reconstruccionKmh: 85,
+          cuadra: false,
+          texto: "Por la proyección del motociclista a 12 m: 35–58 km/h al contacto.",
+          aviso: "No cuadra con la reconstrucción: B · Italika llega al choque a 85 km/h.",
+        }}
+      />,
+    );
+    expect(screen.getByTestId("searle-motociclista").textContent).toContain("a 12 m: 35–58 km/h");
+    expect(screen.getByTestId("searle-no-cuadra").textContent).toMatch(/^No cuadra/);
+  });
+});
