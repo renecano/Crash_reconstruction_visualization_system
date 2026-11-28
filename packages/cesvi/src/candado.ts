@@ -107,9 +107,7 @@ export function encimadoAlChocar(a: VehiculoSimulado, b: VehiculoSimulado, t: nu
  */
 export function simularAnimada(especAnimada: Json, relieve?: unknown): Json | null {
   try {
-    return reconstructionToDict(
-      reconstruct(especAnimada, { relieve: (relieve ?? null) as never }),
-    );
+    return reconstructionToDict(reconstruct(especAnimada, { relieve: (relieve ?? null) as never }));
   } catch {
     return null;
   }
