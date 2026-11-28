@@ -42,6 +42,11 @@ export interface OpcionesCroquis {
     ladoM: number;
     opacidad: number;
   } | null;
+  /**
+   * El reposo medido de cada vehículo cuya animación no termina en él (René, 2026-11-28): se dibuja
+   * punteado, con su letra y «medido». Por id del resultado; `rumbo` en radianes, como la trayectoria.
+   */
+  repososMedidos?: readonly { id: string; x: number; y: number; rumbo: number }[];
 }
 
 /** Un vehículo en movimiento en el instante de la línea de tiempo, en las coordenadas del croquis. */
@@ -759,6 +764,22 @@ export function croquisPericial(
       `<polygon points="${pts}" ${estilo} stroke-width="${r1(linea * 1.3)}" data-vehiculo="${esc(d.v.id)}" data-posicion="${d.k + 1}"/>`,
     );
   }
+  // El reposo medido donde la animación no termina en él: punteado, en el color del vehículo.
+  for (const m of o.repososMedidos ?? []) {
+    const v = vehiculos.find((x) => x.id === m.id);
+    if (!v) continue;
+    const { esq } = silueta(v, m);
+    partes.push(
+      `<polygon points="${esq.map((p) => `${r1(p.x)},${r1(p.y)}`).join(" ")}" fill="none" stroke="${colorDe(v.id)}" stroke-width="${r1(linea * 1.6)}" stroke-dasharray="${r1(fs * 0.45)} ${r1(fs * 0.3)}" data-reposo-medido="${esc(v.id)}"/>`,
+    );
+    const centro = hoja(m);
+    porEtiquetar.push({
+      id: `${v.id}-medido`,
+      ...centro,
+      texto: `${(nombres[v.id] ?? v.id).trim().charAt(0).toUpperCase()} medido`,
+      dueno: v.id,
+    });
+  }
   // La flecha del frente, una por posición, salvo si cae dentro de otro vehículo o junto a otra flecha
   // («▶▶» apiladas en el impacto de AXA).
   const puntas: P[] = [];
@@ -977,4 +998,24 @@ export async function svgAPng(svg: string, ancho: number, alto: number): Promise
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+
+/**
+ * Los reposos medidos que el 2D dibuja punteados: los de los vehículos cuya animación termina a medio
+ * metro o más de ellos (`Reconstruccion.finContraReposo`), por id del resultado.
+ */
+export function repososMedidosDe(r: {
+  finContraReposo?: readonly {
+    vehiculo: string;
+    m: number;
+    reposo: { x: number; y: number; rumbo_deg: number };
+  }[];
+  ids: Record<string, string>;
+}): { id: string; x: number; y: number; rumbo: number }[] {
+  return (r.finContraReposo ?? []).flatMap((f) => {
+    const id = Object.entries(r.ids).find(([, v]) => v === f.vehiculo)?.[0];
+    return id && f.m >= 0.5
+      ? [{ id, x: f.reposo.x, y: f.reposo.y, rumbo: (f.reposo.rumbo_deg * Math.PI) / 180 }]
+      : [];
+  });
 }

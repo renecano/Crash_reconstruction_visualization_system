@@ -101,6 +101,19 @@ export function encimadoAlChocar(a: VehiculoSimulado, b: VehiculoSimulado, t: nu
 }
 
 /**
+ * La simulación de la escena animada, como la reproduce el 3D; null si el solver no la puede correr.
+ * Una sola por reconstrucción: la usan el candado y la medida contra el reposo (corre en el hilo de la
+ * página, así que no se repite).
+ */
+export function simularAnimada(especAnimada: Json, relieve?: unknown): Json | null {
+  try {
+    return reconstructionToDict(reconstruct(especAnimada, { relieve: (relieve ?? null) as never }));
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Lo que no cuadra de una reconstrucción. `especAnimada` es el recorrido del 3D
  * (`especReconstruida`); `ids` traduce los ids del solver a los del expediente.
  */
@@ -111,6 +124,8 @@ export function candadoFisico(o: {
   ids: Record<string, Id>;
   velocidades: readonly Velocidad[];
   nombre?: (id: Id) => string;
+  /** La simulación de `especAnimada`, si ya se hizo (`simularAnimada`): no se repite. */
+  simulado?: Json | null;
 }): Candado {
   const fijadas = o.velocidades.filter((v) => v.previa);
   if (!fijadas.length) return { noCuadra: null };
@@ -163,14 +178,8 @@ export function candadoFisico(o: {
   }
 
   // 1 y 2. El recorrido del 3D.
-  let dict: Json;
-  try {
-    dict = reconstructionToDict(
-      reconstruct(o.especAnimada, { relieve: (o.relieve ?? null) as never }),
-    );
-  } catch {
-    return listo();
-  }
+  const dict = o.simulado !== undefined ? o.simulado : simularAnimada(o.especAnimada, o.relieve);
+  if (!dict) return listo();
   const eventos = ((dict.eventos ?? []) as { tipo: string; t: number; actores: string[] }[])
     .filter((e) => e.tipo.startsWith("impacto_"))
     .sort((a, b) => a.t - b.t);
@@ -239,4 +248,72 @@ export function sinCifraEnTexto(
   if (detenidoNarrado(r, vehiculo)) return "0 km/h (detenido, lo dice la narración)";
   if (r.noCuadra) return "no cuadra: Croquis no presenta su velocidad";
   return "la evidencia no la fija";
+}
+
+/**
+ * m: más que esto entre donde termina la animación y el reposo medido se avisa a la vista (René,
+ * 2026-11-28): un ancho de carril (3.3 a 3.5 m). Más allá, el vehículo animado quedaría en otro carril
+ * o a más de medio coche de donde se midió, y el 3D contaría otro final.
+ */
+export const REPOSO_LEJOS_M = 3;
+
+/** Dónde termina cada vehículo en la animación, contra su reposo medido. */
+export interface FinContraReposo {
+  vehiculo: Id;
+  /** m entre el centro del vehículo al final de la animación y el reposo medido. */
+  m: number;
+  /** El reposo medido, en metros de la escena (para dibujarlo punteado). */
+  reposo: { x: number; y: number; rumbo_deg: number };
+}
+
+/**
+ * Lo lejos que termina la animación de cada reposo medido (René, 2026-11-28: en el alcance publicado,
+ * 10 a 12 m; en el caso 6, el Tsuru 2.9 m dentro del carril). `especAnimada` es el recorrido del 3D
+ * (`especReconstruida`): se simula una vez, como lo hace el 3D. El arreglo del solver (que la
+ * animación termine en el reposo) queda para después de la demo.
+ */
+export function finContraReposo(o: {
+  especAnimada: Json;
+  relieve?: unknown;
+  ids: Record<string, Id>;
+  /** La simulación de `especAnimada`, si ya se hizo (`simularAnimada`): no se repite. */
+  simulado?: Json | null;
+}): FinContraReposo[] {
+  const dict = o.simulado !== undefined ? o.simulado : simularAnimada(o.especAnimada, o.relieve);
+  if (!dict) return [];
+  const simulados = (dict.vehiculos ?? []) as VehiculoSimulado[];
+  const out: FinContraReposo[] = [];
+  for (const sv of (o.especAnimada.vehiculos ?? []) as Json[]) {
+    const fin = sv.posicion_final as { x?: number; y?: number; rumbo_deg?: number } | undefined;
+    const id = o.ids[String(sv.id)];
+    const tr = simulados.find((s) => s.id === sv.id)?.trayectoria;
+    if (!fin || fin.x === undefined || fin.y === undefined || !id || !tr?.x?.length) continue;
+    const k = tr.x.length - 1;
+    out.push({
+      vehiculo: id,
+      m: Math.round(Math.hypot(tr.x[k]! - fin.x, tr.y[k]! - fin.y) * 10) / 10,
+      reposo: { x: fin.x, y: fin.y, rumbo_deg: fin.rumbo_deg ?? 0 },
+    });
+  }
+  return out;
+}
+
+/**
+ * La escena del 3D con cada vehículo quieto en su reposo medido, sin choque ni evidencia: su resultado
+ * va como fantasma translúcido sobre la reconstrucción (René, 2026-11-28: el reposo medido, a la vista,
+ * donde la animación no termina en él).
+ */
+export function especEnReposoMedido(spec: Json): Json {
+  const out = structuredClone(spec) as Json & { vehiculos: Json[] };
+  for (const sv of out.vehiculos) {
+    const fin = sv.posicion_final as Json | undefined;
+    if (fin) sv.posicion_inicial = { ...fin };
+    sv.velocidad_previa = { valor: 0, unidad: "km/h", fuente: "supuesto", confianza: 0.5 };
+    sv.maniobra = { valor: "detenido", fuente: "supuesto", confianza: 0.5 };
+    delete sv.frenado;
+    delete sv.puntos_paso;
+  }
+  out.eventos = [];
+  out.evidencias = [];
+  return out;
 }

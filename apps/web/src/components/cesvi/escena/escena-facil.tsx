@@ -48,6 +48,7 @@ import {
   type RolPersona,
   type TipoObjeto,
   separarLugarYSentido,
+  volcaduraSinChoque,
 } from "@croquis/cesvi";
 import { overpassDeTeselas, type OverpassResponse } from "@croquis/croquis-2d";
 import { RADIO_CALLES_M } from "@/lib/calles-del-mapa";
@@ -611,6 +612,14 @@ export function EscenaFacil({
     seguridad?: "alta" | "media" | "baja";
   } | null>(null);
   const yaBuscado = useRef(false);
+  // ¿El perito ya marcó el primer choque? La búsqueda del lugar narrado puede llegar tarde (la red
+  // lenta: 3 s o más): entonces ya no mueve el mapa, que el perito está usando ahí (2026-11-28: el
+  // mapa se alejaba a las opciones del buscador y el choque recién marcado quedaba fuera de la vista).
+  const choqueMarcado = useRef(false);
+  const hayChoque = Boolean(estado.puntos[1]);
+  useEffect(() => {
+    choqueMarcado.current = hayChoque;
+  }, [hayChoque]);
   // Vivo mientras la escena está montada (en desarrollo React monta los efectos dos veces: la búsqueda
   // de la primera vuelta debe poder terminar).
   const montada = useRef(false);
@@ -669,13 +678,14 @@ export function EscenaFacil({
               // en la Ciudad de México con un resultado en Zinacantepec).
               const lats = res.opciones!.map((o) => o.punto.lat);
               const lons = res.opciones!.map((o) => o.punto.lon);
-              mapa.current?.fitBounds(
-                [
-                  [Math.min(...lons), Math.min(...lats)],
-                  [Math.max(...lons), Math.max(...lats)],
-                ],
-                { padding: 80, maxZoom: 16, duration: 600 },
-              );
+              if (!choqueMarcado.current)
+                mapa.current?.fitBounds(
+                  [
+                    [Math.min(...lons), Math.min(...lats)],
+                    [Math.max(...lons), Math.max(...lats)],
+                  ],
+                  { padding: 80, maxZoom: 16, duration: 600 },
+                );
             } else {
               setLugarNarrado(res.punto);
               setBusquedaNarrada({
@@ -710,7 +720,7 @@ export function EscenaFacil({
               .then((r) => (r.ok ? r.json() : null))
               .then((d: { resultados?: OpcionLugar[] } | null) => {
                 const z = d?.resultados?.[0];
-                if (z && montada.current)
+                if (z && montada.current && !choqueMarcado.current)
                   mapa.current?.easeTo({ center: [z.lon, z.lat], zoom: 13 });
               })
               .catch(() => undefined);
@@ -2182,7 +2192,9 @@ export function EscenaFacil({
         <h2 className="escena-titulo" data-testid="escena-pregunta">
           {varios
             ? `¿Dónde fue el ${["primer", "segundo", "tercer", "cuarto", "quinto"][orden - 1] ?? `${orden}.º`} choque?`
-            : "¿Dónde fue el choque?"}
+            : volcaduraSinChoque(e)
+              ? "¿Dónde empezó la volcadura?"
+              : "¿Dónde fue el choque?"}
         </h2>
         <p className="t-cuerpo text-texto-2">
           Toca el lugar en el mapa. Puedes moverte arrastrando y acercarte con la rueda del ratón o

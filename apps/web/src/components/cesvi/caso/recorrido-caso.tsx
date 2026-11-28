@@ -9,6 +9,7 @@
  * perito lo confirma. La validación del dictamen se guarda con el caso (ADR 0075).
  */
 import { LEGEND_TEXT_CESVI } from "@croquis/scene-schema";
+import { contrasteSearle } from "@croquis/cesvi";
 import {
   formato as F,
   comparar,
@@ -1387,6 +1388,11 @@ export function RecorridoCaso({
                 ...desconocidos.map((v) => `dónde quedó ${nombreLab(v)}`),
               ]}
               onRepetir={() => void rec.reconstruir()}
+              searle={
+                expediente
+                  ? contrasteSearle(expediente, r.velocidades, texto.trim() || null, nombreLab)
+                  : null
+              }
             />
           ) : null}
           {/* Ronda 4, punto 8 (la entrada de la propuesta 2): a la vista, lleva al acto «Versiones». */}

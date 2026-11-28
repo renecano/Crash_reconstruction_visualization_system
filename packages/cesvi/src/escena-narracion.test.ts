@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { FilaCorpus, SalidaCorpus } from "./corpus";
 import {
+  conSalidaNarrada,
   confirmarImpacto,
   conMasa,
   conPosicion,
@@ -299,5 +300,37 @@ describe("lo que Croquis leyó, con sus citas (El hecho, Laboratorio §8)", () =
     expect(tipoDeDato("dano", "cara")).toBe("dano");
     expect(tipoDeDato("caso", "lugar")).toBe("lugar");
     expect(tipoDeDato("evidencia", "longitud_restos")).toBe("medida");
+  });
+});
+
+describe("el reposo con la salida que dice su oración (René, 2026-11-28, caso 5 de la demo)", () => {
+  const narracion =
+    "El vehículo A frenó y quedó detenido 3 m después del punto de impacto, sobre su propio carril. La motocicleta fue proyectada hacia atrás y quedó tendida sobre el acotamiento de su sentido, a 9 m del punto de impacto; el motociclista quedó a 12 m del punto de impacto.";
+  it("«fue proyectada hacia atrás y quedó tendida …»: el reposo lo dice", () => {
+    const ps = conSalidaNarrada(
+      [
+        {
+          vehiculo: "V1",
+          fase: "final",
+          descripcion: "sobre su propio carril, a 3 m después del punto de impacto",
+          cita: {
+            texto: "quedó detenido 3 m después del punto de impacto, sobre su propio carril",
+          },
+        },
+        {
+          vehiculo: "V2",
+          fase: "final",
+          descripcion: "sobre el acotamiento de su sentido, a 9 m del punto de impacto",
+          cita: {
+            texto: "quedó tendida sobre el acotamiento de su sentido, a 9 m del punto de impacto",
+          },
+        },
+      ],
+      narracion,
+    );
+    expect(ps[0]!.descripcion).toBe("sobre su propio carril, a 3 m después del punto de impacto");
+    expect(ps[1]!.descripcion).toBe(
+      "sobre el acotamiento de su sentido, a 9 m del punto de impacto, proyectado hacia atrás",
+    );
   });
 });
