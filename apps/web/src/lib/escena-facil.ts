@@ -106,10 +106,35 @@ const RE_CALLE = new RegExp(
   "g",
 );
 
+/**
+ * La calle sin tipo de vía por la que circulaba un vehículo: «circulaba sobre Lerdo de Tejada», «iba
+ * por Nicolás Bravo de sur a norte» (René, 2026-11-28, caso 7 de la demo: sin «calle» ni «avenida» la
+ * escena no sabía por dónde iba cada uno y el Versa quedaba en la calle de la moto). Solo justo después
+ * de un verbo de circular y «sobre» o «por», con mayúscula: «sobre su carril», «por el semáforo», no.
+ */
+const RE_CALLE_SIN_TIPO = new RegExp(
+  `\\b(?:circulaba|transitaba|iba|ven[ií]a|avanzaba|se\\s+desplazaba|conduc[ií]a)\\s+(?:sobre|por)\\s+(${PALABRA_NOMBRE}(?:${UNION}${PALABRA_NOMBRE}){0,3})`,
+  "g",
+);
+
 /** Las calles que nombra la narración («la Calle Azucena», «Av. Juárez»), en orden y sin repetir. */
 export function callesNarradas(narracion: string): { nombre: string; en: number }[] {
   const out: { nombre: string; en: number }[] = [];
-  for (const m of narracion.matchAll(RE_CALLE)) {
+  const conTipo = [...narracion.matchAll(RE_CALLE)];
+  // Las sin tipo, salvo donde ya hay una con tipo («circulaba sobre Avenida Juárez»).
+  const sinTipo = [...narracion.matchAll(RE_CALLE_SIN_TIPO)]
+    .map((m) => {
+      const en = (m.index ?? 0) + m[0].length - m[1]!.length;
+      return {
+        en,
+        nombre: m[1]!.replace(/[.,;:]+$/, "").replace(new RegExp(`\\s+del?\\s+${PUNTO}$`, "i"), ""),
+      };
+    })
+    .filter((x) => !new RegExp(`^${TIPO_VIA}\\b`).test(x.nombre));
+  for (const x of sinTipo)
+    if (!out.some((y) => nombreComparable(y.nombre) === nombreComparable(x.nombre)))
+      out.push({ nombre: x.nombre.trim(), en: x.en });
+  for (const m of conTipo) {
     // «… y la Calle Jazmín»: el nombre se corta en una palabra minúscula que no sea de unión.
     // «por la Calle 16 de Septiembre de Poniente a Oriente»: el sentido no es parte del nombre.
     const nombre = `${m[1]!} ${m[2]!}`
@@ -119,7 +144,7 @@ export function callesNarradas(narracion: string): { nombre: string; en: number 
     if (!out.some((x) => nombreComparable(x.nombre) === nombreComparable(nombre)))
       out.push({ nombre, en: m.index ?? 0 });
   }
-  return out;
+  return out.sort((a, b) => a.en - b.en);
 }
 
 /**
@@ -599,7 +624,21 @@ export function proponerChoque(
   // del pueblo): el choque va SOBRE esa carretera, en su punto más cercano al lugar, nunca en otra calle.
   const carretera = !narrado && narracion && lugar ? leerCarretera(narracion) : null;
   if (carretera) {
-    const suyas = calles.filter((c) => esLaCarretera(c, carretera));
+    // También por el nombre que le da la narración en la frase del lugar: «la carretera federal 134
+    // Toluca–Temascaltepec (Calzada al Pacífico)», que en el mapa es solo «Calzada al Pacífico», sin
+    // número (René, 2026-11-28, caso 5 de la demo: el choque de frente caía en el cruce con una calle
+    // del pueblo y los dos vehículos quedaban atravesados).
+    const frase = narracion!.split(/(?<=\.)\s/)[0] ?? "";
+    const otrosNombres = [
+      ...callesNarradas(frase).map((x) => x.nombre),
+      // El nombre entre paréntesis junto a la carretera: «(Calzada al Pacífico)».
+      ...[...frase.matchAll(/\(([^()]{3,60})\)/g)].map((m) => m[1]!.trim()),
+    ].map(nombreComparable);
+    const suyas = calles.filter(
+      (c) =>
+        esLaCarretera(c, carretera) ||
+        (!!c.nombre && otrosNombres.some((n) => mismaCalleNarrada(c.nombre!, n))),
+    );
     const a = suyas.length ? ajustarACalle(suyas, lugar!, 3000) : null;
     if (a)
       return {
@@ -2394,6 +2433,31 @@ export function calleDeLlegadaNarrada(
  * nombra la oración (o del único otro con sentido); «en el mismo sentido», «por el mismo carril» o
  * «detrás de él», el mismo.
  */
+/**
+ * «Circulaba en sentido contrario», «en el mismo sentido», «detrás de él»: el sentido de un vehículo
+ * relativo a otro, y cuál (si la oración lo nombra). null si la narración no lo dice así.
+ */
+export function sentidoRelativo(
+  narracion: string,
+  v: Vehiculo,
+  todos: readonly Vehiculo[],
+): { mismo: boolean; otro: string | null; cita: string } | null {
+  const nombra = (o: string, w: Vehiculo) =>
+    nombresDe(w, todos).some(
+      (n) => n.trim() && new RegExp(`\\b${escapar(sinAcentos(n))}\\b`).test(sinAcentos(o)),
+    );
+  for (const o of narracion.split(/(?<=[.;])\s+/).filter((x) => nombra(x, v))) {
+    const m = RELATIVO.exec(sinAcentos(o));
+    if (!m) continue;
+    const otro = todos.find((w) => w.id !== v.id && nombra(o, w))?.id ?? null;
+    return { mismo: !m[2], otro, cita: citaDe(o, m[0]) };
+  }
+  return null;
+}
+
+const RELATIVO =
+  /\b(?:en|con|por el|circulaba en)\s+(?:el\s+)?(sentido|direccion)\s+(contrari[oa]|opuest[oa]|invers[oa])\b|\ben\s+el\s+mismo\s+sentido\b|\bpor\s+el\s+mismo\s+carril\b|\bdetras\s+de\s+(?:el|ella|este|este\s+ultimo)\b/;
+
 export function sentidoEnElCaso(
   narracion: string,
   v: Vehiculo,

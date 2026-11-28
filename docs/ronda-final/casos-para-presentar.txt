@@ -1,0 +1,107 @@
+CROQUIS · CASOS PARA PRESENTAR
+==============================
+Cómo usar cada narración: en /cesvi → «Caso nuevo» → pega la narración → «Leer la narración».
+Después: confirma el lugar («Croquis encontró…» → «Sí, aquí fue», o «Moverlo»), contesta
+las preguntas, revisa La escena y reconstruye.
+Si te pregunta una velocidad, di cómo la sabes: «declarada» (conductor o testigo) o «medida» (cámara, GPS, tacógrafo).
+
+
+------------------------------------------------------------
+1) EJEMPLO DE CROQUIS: CRUCERO DE NOCHE (ya viene en la app)
+------------------------------------------------------------
+Dónde: «Caso nuevo» → primera narración de ejemplo (crucero de noche).
+Qué mostrar: el lugar ya guardado (no pregunta), la reconstrucción con su rango
+(Jetta 20 km/h, 1–27), el 3D de noche, «Desde arriba» y «Volver al choque»,
+«Qué cambia la cifra» (lo gris no influye), el 2D tipo croquis pericial y el dictamen.
+
+
+------------------------------------------------------------
+2) ÁRBOL EN UNA CURVA (Paseo de los Matlatzincas, Toluca)
+------------------------------------------------------------
+Qué mostrar: salida del camino en curva, objeto narrado (árbol) en la orilla,
+defensas cortadas donde pasa el auto, daño frontal, la nota de que el conductor
+declaró 80 km/h comparada con la física.
+
+NARRACIÓN:
+El hecho se ubica sobre Paseo de los Matlatzincas, a la altura de la colonia Ciprés, en Toluca, Estado de México, aproximadamente a las 22:40 horas. El vehículo A, marca Volkswagen, tipo Jetta, modelo 2019, circulaba de norte a sur a aproximadamente 80 km/h según la declaración de su conductor. Al entrar a una curva hacia la derecha, el conductor perdió el control: el vehículo se fue hacia el lado izquierdo, salió del arroyo vehicular por el costado exterior de la curva, subió la guarnición y se impactó con su parte frontal izquierda contra un árbol de aproximadamente 40 cm de diámetro, ubicado a 3 m de la orilla del camino. En el pavimento se observaron huellas de derrape de 18 m antes de la salida del camino. El vehículo A quedó detenido junto al árbol, con el frente hacia el suroeste. Presenta hundimiento en la parte frontal izquierda, acentuado hacia el faro izquierdo. El pavimento estaba seco y la vía cuenta con alumbrado público.
+
+
+------------------------------------------------------------
+3) CAMIÓN QUE ATROPELLA A UN PEATÓN AL DAR VUELTA (Metepec)
+------------------------------------------------------------
+Qué mostrar: el cruce encontrado solo, la vuelta del camión por la esquina,
+el peatón en el 3D, la cámara del peatón, «¿Y si…?» con el camión más rápido.
+
+NARRACIÓN:
+El hecho se ubica en el cruce de Avenida Tecnológico y Avenida Estado de México, en Metepec, Estado de México, aproximadamente a las 13:15 horas. El vehículo A, camión de reparto marca Isuzu, tipo ELF 400, modelo 2018, circulaba de sur a norte sobre Avenida Tecnológico y dio vuelta a la derecha para incorporarse a Avenida Estado de México, a baja velocidad, unos 15 km/h según su conductor. Al dar la vuelta, impactó con su parte frontal derecha a un peatón, adulto, que cruzaba Avenida Estado de México sobre el paso peatonal, de oriente a poniente. El peatón quedó tendido sobre el arroyo vehicular, aproximadamente a 4 m del punto de contacto y a 1 m del paso peatonal. El vehículo A frenó y quedó detenido 6 m después del paso peatonal, sobre el carril derecho. No se observaron huellas de frenado. El camión presenta un golpe leve en la defensa delantera derecha. Día soleado, pavimento seco y semáforo en verde para el vehículo A.
+
+
+------------------------------------------------------------
+4) CARAMBOLA EN EL SEMÁFORO (Paseo Tollocan, Toluca)
+------------------------------------------------------------
+Qué mostrar: tres vehículos, el camellón de Tollocan, las posiciones finales
+escritas en metros, «Qué medida pesa más» (sensibilidad), el video con cámara
+«Automática».
+
+NARRACIÓN:
+El hecho se ubica sobre Paseo Tollocan, a la altura de la calle Jesús Carranza, en Toluca, Estado de México, en dirección a la Ciudad de México, aproximadamente a las 8:10 horas. El vehículo C, marca Kia, tipo Rio, modelo 2021, y detrás de él el vehículo B, marca Chevrolet, tipo Aveo, modelo 2020, se encontraban detenidos en el carril central por el alto del semáforo. El vehículo A, camioneta marca Nissan, tipo NP300, modelo 2019, circulaba sobre el mismo carril a unos 50 km/h, según su conductor; al ver a los vehículos detenidos frenó, dejando huellas de frenado de 9 m, y se impactó con su parte frontal contra la parte posterior del vehículo B, que a su vez fue proyectado contra la parte posterior del vehículo C. Posiciones finales: el vehículo A a 1 m detrás del vehículo B; el vehículo B a 2 m del punto del primer impacto, pegado al vehículo C; y el vehículo C a 3 m de donde estaba detenido. El vehículo A presenta hundimiento frontal; el vehículo B, daños en la parte posterior y en la frontal; el vehículo C, daños en la parte posterior. Pavimento seco, día nublado.
+
+
+------------------------------------------------------------
+5) CHOQUE DE FRENTE: CAMIÓN CONTRA MOTOCICLETA (carretera a Temascaltepec, Santa Cruz Cuahutenco)
+------------------------------------------------------------
+Qué mostrar: choque de frente casi en la misma línea, carretera de dos carriles,
+huellas de frenado como evidencia, velocidad declarada contra la física,
+daños proporcionales (moto muy dañada, camión poco), «¿Y si…?» con la moto más lenta.
+
+NARRACIÓN:
+El hecho se ubica sobre la carretera federal 134 Toluca–Temascaltepec (Calzada al Pacífico), a la altura de la localidad de Santa Cruz Cuahutenco, en Zinacantepec, Estado de México, aproximadamente a las 16:30 horas. La vía es de un carril por sentido, con acotamiento de tierra. El vehículo A, camión de volteo marca International, tipo 4300, modelo 2016, circulaba en dirección a Toluca a unos 60 km/h según su conductor. El vehículo B, motocicleta marca Italika, tipo FT150, modelo 2022, con un solo ocupante, circulaba en sentido contrario, en dirección a Temascaltepec; al intentar rebasar a otro vehículo en una curva suave invadió el carril contrario y se impactó de frente con la parte frontal izquierda del vehículo A. El vehículo A frenó y dejó huellas de frenado de 14 m antes del punto de impacto; quedó detenido 3 m después del punto de impacto, sobre su propio carril. La motocicleta fue proyectada hacia atrás y quedó tendida sobre el acotamiento de su sentido, a 9 m del punto de impacto; el motociclista quedó a 12 m del punto de impacto, sobre el mismo acotamiento. La motocicleta presenta destrucción de la parte frontal, horquilla doblada y rueda delantera deformada; el camión, daño en la defensa delantera izquierda y la salpicadera. Pavimento seco, día nublado.
+
+
+------------------------------------------------------------
+5b) RESPALDO DEL 5: CHOQUE DE FRENTE ENTRE DOS AUTOS (carretera a Temascaltepec)
+------------------------------------------------------------
+Úsalo solo si el caso 5 (camión contra moto) todavía sale «no cuadra».
+Qué mostrar: choque de frente casi en la misma línea, carretera de dos carriles,
+huellas de frenado de los dos, velocidades declaradas comparadas con la física,
+deformación frontal de los dos y «¿Y si…?» con el auto que invadió más lento.
+
+NARRACIÓN:
+El hecho se ubica sobre la carretera federal 134 Toluca–Temascaltepec (Calzada al Pacífico), a la altura de la localidad de Santa Cruz Cuahutenco, en Zinacantepec, Estado de México, aproximadamente a las 16:30 horas. La vía es de un carril por sentido, con acotamiento de tierra. El vehículo A, marca Chevrolet, tipo Aveo, modelo 2019, circulaba en dirección a Toluca a unos 70 km/h según su conductor. El vehículo B, marca Volkswagen, tipo Vento, modelo 2020, circulaba en sentido contrario, en dirección a Temascaltepec; al intentar rebasar a otro vehículo en una curva suave invadió el carril contrario y se impactó de frente con el vehículo A, frente con frente, ligeramente desfasados hacia el lado izquierdo de ambos. Antes del impacto, el vehículo A dejó huellas de frenado de 12 m y el vehículo B de 8 m. Después del impacto, el vehículo A quedó detenido 2 m hacia atrás del punto de impacto, sobre su carril, y el vehículo B 4 m hacia atrás del punto de impacto, girado hacia el acotamiento de su sentido. Ambos vehículos presentan hundimiento en la parte frontal, mayor del lado izquierdo. Pavimento seco, día nublado.
+
+
+------------------------------------------------------------
+6) ALCANCE EN EL DESIERTO (carretera a Bahía de Kino, Sonora)
+------------------------------------------------------------
+Qué mostrar: el paisaje árido (tierra seca, matas, cerros ocres), la carretera
+de un carril por sentido, las huellas de frenado como evidencia, las posiciones
+finales escritas como distancia y la velocidad declarada comparada con la física.
+Si el buscador lo manda a una calle del pueblo, usa «Moverlo» y ponlo sobre la carretera.
+(Las volcaduras todavía no las reconstruye Croquis: no las uses en la demo.)
+
+NARRACIÓN:
+El hecho se ubica sobre la carretera Hermosillo–Bahía de Kino, poco antes de llegar a Bahía de Kino, en Hermosillo, Sonora, aproximadamente a las 14:50 horas. La vía es de un carril por sentido, recta, con acotamiento y terreno desértico a los costados. El vehículo B, automóvil marca Nissan, tipo Tsuru, modelo 2015, circulaba en dirección a Bahía de Kino y se detuvo sobre su carril para dar vuelta a la izquierda hacia un camino de terracería. El vehículo A, camioneta marca Ford, tipo Lobo, modelo 2017, circulaba detrás de él, en el mismo sentido, a unos 90 km/h según su conductor; al ver al vehículo B detenido frenó, dejando huellas de frenado de 22 m, y se impactó con su parte frontal contra la parte posterior del vehículo B. Posiciones finales: el vehículo B quedó 14 m adelante del punto de impacto, sobre el acotamiento derecho; el vehículo A quedó 6 m adelante del punto de impacto, sobre su carril. El vehículo A presenta hundimiento frontal; el vehículo B, hundimiento severo en la parte posterior. Día soleado, pavimento seco.
+
+
+------------------------------------------------------------
+7) MOTO CONTRA AUTO EN EL CENTRO, DE NOCHE Y CON LLUVIA, CON VELOCIDAD MEDIDA POR CÁMARA (Toluca)
+------------------------------------------------------------
+Qué mostrar: la escena de noche y mojada (lluvia, reflejos, fricción de pavimento
+mojado en los supuestos), el cruce encontrado en el centro (te ofrece opciones:
+elige la del centro), «¿Cómo lo sabes?» → MEDIDA (cámara) para la moto, y cómo Croquis la usa
+como dato fijo; un choque lateral; el dictamen con la velocidad elegida por el perito.
+
+NARRACIÓN:
+El hecho se ubica en el cruce de Lerdo de Tejada y Nicolás Bravo, en el centro de Toluca, Estado de México, aproximadamente a las 19:20 horas. El vehículo A, marca Nissan, tipo Versa, modelo 2021, circulaba sobre Lerdo de Tejada. El vehículo B, motocicleta marca Honda, tipo CB190R, modelo 2023, con un solo ocupante, circulaba sobre Nicolás Bravo de sur a norte a 47 km/h antes de frenar, velocidad medida en el video de la cámara de vigilancia del C5 ubicada en la esquina, y cruzó con el semáforo en rojo. El motociclista frenó al ver al vehículo A, dejando una huella de frenado de 7 m sobre el pavimento mojado, y se impactó con su parte frontal contra el costado derecho del vehículo A, a la altura de la puerta trasera. El vehículo A quedó detenido 5 m adelante del punto de impacto, sobre Lerdo de Tejada; la motocicleta quedó tendida a 3 m del punto de impacto, hacia el costado izquierdo de su sentido, y el motociclista a 6 m. El vehículo A presenta hundimiento en la puerta trasera derecha; la motocicleta, daño frontal. Llovía al momento del hecho: pavimento mojado, de noche, con alumbrado público.
+
+
+------------------------------------------------------------
+NOTAS PARA LA PRESENTACIÓN
+------------------------------------------------------------
+- Si el lugar no sale directo, es parte de la demo: «Moverlo» o elegir la opción
+  correcta muestra que Croquis nunca pone el choque en otro lado en silencio.
+- Si la app avisa algo en rojo (por ejemplo, que la velocidad declarada no cuadra
+  con la física), léelo en voz alta: es justo lo que debe hacer.
+- Las cifras de estos casos nuevos no están publicadas; las de los ejemplos y AXA sí
+  (ver el guion de la demo).
+- Pruébalos todos una vez antes de presentar, en la misma computadora.

@@ -49,6 +49,7 @@ import {
   proponerChoque,
   rumboAlineado,
   sentidoEnElCaso,
+  sentidoRelativo,
   textoFlecha,
   type Calle,
   type ImpactoAColocar,
@@ -168,7 +169,7 @@ export function proponerEscena(o: {
         ? "no hay un cruce cerca: va sobre la calle más cercana al lugar buscado"
         : "no hay calles cerca: va en el lugar buscado",
   });
-  const sentido = (v: string) =>
+  const propio = (v: string) =>
     (narracion
       ? sentidoEnElCaso(
           narracion,
@@ -184,6 +185,22 @@ export function proponerEscena(o: {
           cita: o.rumboNarrado.cita,
         }
       : null);
+  // «En sentido contrario» del primero, aunque el sentido del primero salga de su destino («en
+  // dirección a Toluca») y no de un punto cardinal (René, 2026-11-28, caso 5: la moto quedaba en cruz).
+  const sentido = (v: string) => {
+    const s = propio(v);
+    const p0 = impactos[0]?.vehiculos[0];
+    if (s || !narracion || !p0 || v === p0) return s;
+    const rel = sentidoRelativo(
+      narracion,
+      vs.find((x) => x.id === v)!,
+      vs,
+    );
+    const ref = rel && (rel.otro ?? p0) === p0 ? propio(p0) : null;
+    if (!rel || !ref) return null;
+    const rumbo = (((ref.rumbo + (rel.mismo ? 0 : 180)) % 360) + 360) % 360;
+    return { rumbo, desde: cardinal(rumbo + 180), cita: rel.cita };
+  };
   // El primero del choque fija el giro de todo el choque: el de la narración o el de la calle.
   const primero = impactos[0]!.vehiculos[0]!;
   // En su sentido: si la calle del choque es de un solo sentido y va al revés de lo narrado, el

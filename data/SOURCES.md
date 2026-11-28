@@ -108,3 +108,5 @@ Se genera con `node data/cesvi/scripts/masas-tipicas.mjs` (`--check` comprueba q
 - **No se agregan** `SEXO`, `ALIENTO`, `CINTURON` ni `CAUSAACCI`: describen al "conductor presunto responsable" y Croquis no asigna culpa (PLAN §10).
 - El INEGI también publica bases municipales georreferenciadas (`atus_2019_shp.zip` … `atus_2024_shp.zip`, ~30 MB cada una); no se usan en F0.
 - La URL histórica `atus_anual_csv.zip` (131.7 MB, `Last-Modified` 2024-08-19) sigue en línea pero termina en 2023; **no usarla**.
+
+`data/cesvi/grabaciones/presentar/caso5-lugar.json` (consultado el 2026-11-28): las calles de OpenStreetMap a 150 m del lugar del caso 5 de la demo (la Calzada al Pacífico, MEX 134, en Santa Cruz Cuahutenco, Zinacantepec), por Overpass, como las guardó el caso en producción, con el lugar confirmado. © OpenStreetMap contributors, licencia ODbL (la atribución va en el archivo). Solo lo lee `apps/web/src/lib/escena-caso5.test.ts`, para probar La escena sin red. Las narraciones de `docs/ronda-final/casos-para-presentar.txt` y sus lecturas grabadas (`data/cesvi/grabaciones/presentar/caso5.json` y `caso7.json`) son nuestras, no de CESVI.

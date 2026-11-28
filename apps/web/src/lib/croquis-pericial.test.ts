@@ -237,3 +237,56 @@ describe("el 2D limpio (René, 2026-11-28)", () => {
     expect(dentro(pos.B!, 0)).toBe(false);
   });
 });
+
+describe("las etiquetas dentro del croquis y con hueco (René, 2026-11-28, casos 3 y 4)", () => {
+  it("con hueco a la vista entre dos etiquetas vecinas («A3» y «P3»)", () => {
+    const r = 1;
+    const l = colocarEtiquetas(
+      [
+        { id: "A3", x: 0, y: 0 },
+        { id: "P3", x: 0.5, y: 0.2 },
+      ],
+      r,
+    );
+    expect(Math.hypot(l.A3!.x - l.P3!.x, l.A3!.y - l.P3!.y)).toBeGreaterThanOrEqual(2.4 * r);
+  });
+
+  it("una etiqueta junto al borde se acomoda hacia adentro", () => {
+    const marco = { x0: -10, y0: -10, x1: 10, y1: 10 };
+    // El objeto pegado a la esquina de arriba a la derecha: la primera posición que se prueba sale.
+    const l = colocarEtiquetas([{ id: "C medido", x: 9.5, y: -9.5, r: 2.5 }], 1, [], [], marco);
+    const q = l["C medido"]!;
+    expect(q.x + 2.5).toBeLessThanOrEqual(marco.x1);
+    expect(q.x - 2.5).toBeGreaterThanOrEqual(marco.x0);
+    expect(q.y - 1).toBeGreaterThanOrEqual(marco.y0);
+    expect(q.y + 1).toBeLessThanOrEqual(marco.y1);
+  });
+
+  it("el reposo medido lejos del choque queda dentro del croquis, con su etiqueta", () => {
+    const v = res.vehiculos[1]!;
+    const fin = v.trayectoria.t.length - 1;
+    // 25 m más allá de donde termina la animación.
+    const m = { id: v.id, x: v.trayectoria.x[fin]! + 25, y: v.trayectoria.y[fin]!, rumbo: 0 };
+    const { svg, viewBox } = croquisPericial(res, [via(35)], nombres, {
+      proporcion: 1.6,
+      repososMedidos: [m],
+    });
+    const [x0, y0, w, h] = viewBox.split(" ").map(Number) as [number, number, number, number];
+    const poligono = new RegExp(`<polygon points="([^"]+)"[^>]*data-reposo-medido="${v.id}"`).exec(
+      svg,
+    )!;
+    for (const par of poligono[1]!.split(" ")) {
+      const [x, y] = par.split(",").map(Number) as [number, number];
+      expect(x).toBeGreaterThanOrEqual(x0);
+      expect(x).toBeLessThanOrEqual(x0 + w);
+      expect(y).toBeGreaterThanOrEqual(y0);
+      expect(y).toBeLessThanOrEqual(y0 + h);
+    }
+    const etiqueta = /<text x="([-\d.]+)" y="([-\d.]+)"[^>]*data-etiqueta="B medido"/.exec(svg)!;
+    const [ex, ey] = [Number(etiqueta[1]), Number(etiqueta[2])];
+    expect(ex).toBeGreaterThan(x0);
+    expect(ex).toBeLessThan(x0 + w);
+    expect(ey).toBeGreaterThan(y0);
+    expect(ey).toBeLessThan(y0 + h);
+  });
+});
