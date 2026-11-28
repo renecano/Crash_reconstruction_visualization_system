@@ -1,7 +1,7 @@
 # Paso: humo
 # Comando: powershell -NoProfile -ExecutionPolicy Bypass -File tools/demo-local/demo-local.ps1 -Despues humo
 # Carpeta: C:\Users\MrKan\Documents\Proyecto Cesvi\Croquis
-# Inicio: 2026-11-28 15:27:29
+# Inicio: 2026-11-28 15:36:12
 
 
 == 1. Herramientas
@@ -12,7 +12,7 @@ Hay internet.
 Scope: all 10 workspace projects
 ✓ Lockfile passes supply-chain policies (verified 2d ago)
 Lockfile is up to date, resolution step is skipped
-Done in 70ms using pnpm v12.11.2
+Done in 69ms using pnpm v12.11.2
 
 == 3. El visor de Unity, desde esta computadora
 Visor a288a754f3f2df4e servido desde el sitio: C:\Users\MrKan\Documents\Proyecto Cesvi\Croquis\apps\web\public\visor-unity\local
@@ -34,7 +34,7 @@ Running 5 tests using 1 worker
 [3/5] [chromium] › e2e\humo-3d.spec.ts:209:7 › humo: Reforma, CDMX (batería de ciudad) de La escena nueva al 3D de Unity
 [4/5] [chromium] › e2e\humo-3d.spec.ts:209:7 › humo: Centro de Guadalajara (batería de ciudad) de La escena nueva al 3D de Unity
 [5/5] [chromium] › e2e\humo-3d.spec.ts:218:5 › humo: un ejemplo («Crucero de noche») de La escena al 3D de Unity
-  5 passed (1.6m)
+  5 passed (1.9m)
 Tarjeta que usó Chrome: C:\Users\MrKan\Documents\Proyecto Cesvi\Croquis\eval\results\gpu-humo.json
 
-# Fin: 2026-11-28 15:29:13 · ok · 1.7 min
+# Fin: 2026-11-28 15:38:13 · ok · 2 min
