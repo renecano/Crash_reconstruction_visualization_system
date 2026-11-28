@@ -1806,3 +1806,5 @@ Node, la escena de producción con el reposo de la moto corregido, 32/128 muestr
 - «De poniente a oriente» se busca como destino del sentido. No mueve el mapa, pero geocodifica un texto que no es un lugar. Va a «Endurecimiento pendiente».
 
 **Siguiente paso concreto:** la tanda t13 con el colaborador (vigente; unos 58 min). Si sale bien, publicar el build y el manifiesto.
+
+- **2026-11-28 · Las etiquetas del 2D, sin tocarse ni salirse** (ensayo de la demo). Ahora dos etiquetas vecinas dejan aire entre sí («A3» y «P3» se tocaban en el atropello), y ninguna se sale del marco: «C medido» quedaba cortada en la carambola. El encuadre incluye los reposos medidos. Antes y después en `docs/cesvi/ronda-4/evidencia/etiquetas-2d/`; se actualizaron los snapshots aprobados del croquis (25/25).

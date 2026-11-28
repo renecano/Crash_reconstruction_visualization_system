@@ -236,6 +236,8 @@ export function colocarEtiquetas(
   r: number,
   ocupados: readonly { x: number; y: number; r: number }[] = [],
   estorbos: readonly { dueno: string; puntos: readonly P[] }[] = [],
+  /** El marco del croquis: ninguna etiqueta se sale de él (ensayo de la demo: «C medido» quedaba cortada). */
+  limites?: { x0: number; x1: number; y0: number; y1: number },
 ): Record<string, { x: number; y: number }> {
   const puestos: { x: number; y: number; r: number }[] = [...ocupados];
   const guias: { a: P; b: P }[] = [];
@@ -250,7 +252,17 @@ export function colocarEtiquetas(
         const ang = -Math.PI / 4 + (k * Math.PI) / 8;
         const c = { x: o.x + Math.cos(ang) * dist, y: o.y - Math.sin(ang) * dist };
         let malo = 0;
-        if (!puestos.every((q) => Math.hypot(q.x - c.x, q.y - c.y) >= q.r + ro * 1.1)) malo += 100;
+        // Con aire entre las dos (ensayo de la demo: «A3» y «P3» se tocaban).
+        if (!puestos.every((q) => Math.hypot(q.x - c.x, q.y - c.y) >= q.r + ro + r * 0.4))
+          malo += 100;
+        if (
+          limites &&
+          (c.x - ro < limites.x0 ||
+            c.x + ro > limites.x1 ||
+            c.y - r < limites.y0 ||
+            c.y + r > limites.y1)
+        )
+          malo += 100;
         if (guias.some((g) => seCruzan(g.a, g.b, desde, c))) malo += 10;
         if (
           o.dueno !== undefined &&
@@ -550,6 +562,8 @@ export function croquisPericial(
       for (let i = 0; i < tr.t.length; i += 4) pts.push(hoja({ x: tr.x[i]!, y: tr.y[i]! }));
     else for (const p of posicionesDelCroquis(tr, ti)) pts.push(hoja(p));
   }
+  // El reposo medido también se ve completo, con su etiqueta.
+  for (const m of o.repososMedidos ?? []) pts.push(hoja(m));
   let [x0, x1, y0, y1] = [
     Math.min(...pts.map((p) => p.x)),
     Math.max(...pts.map((p) => p.x)),
@@ -884,6 +898,7 @@ export function croquisPericial(
     rEt,
     ocupados,
     dibujos.map((d) => ({ dueno: d.v.id, puntos: d.esq })),
+    { x0, x1, y0, y1 },
   );
   for (const e of [...porEtiquetar, { id: "impacto", x: 0, y: 0, texto: "Impacto" }]) {
     const q = lugares[e.id]!;
