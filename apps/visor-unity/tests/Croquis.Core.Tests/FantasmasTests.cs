@@ -157,6 +157,8 @@ namespace Croquis.Core.Tests
             Assert.False(Fantasmas.EsHipotesis(null));
             Assert.Equal("Hipótesis", Fantasmas.Letrero("¿Y si…? A a 60 km/h (hipótesis)"));
             Assert.Equal("Versión declarada", Fantasmas.Letrero("lo que declaró el conductor de A"));
+            // El reposo medido (la animación no termina en él) se llama como es, no «Versión declarada».
+            Assert.Equal("Reposo medido", Fantasmas.Letrero("Reposo medido"));
             // La tipografía del visor no trae «…»: la leyenda lo escribe con tres puntos.
             Assert.EndsWith("Translúcido: ¿Y si...? A a 60 km/h (hipótesis)", Leyenda3d.Mensaje(true, null, "¿Y si…? A a 60 km/h (hipótesis)"));
 
