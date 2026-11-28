@@ -41,4 +41,29 @@ describe("la masa de vendedor", () => {
       /V1 \(International 4300 de volteo\): su masa vacía, 6,800 kg \(de 6,000 a 8,000 kg\), es un supuesto de un anuncio de venta, no del fabricante .*Si iba cargado, súbela hasta su peso bruto, unos 15,000 kg\./,
     );
   });
+  it("un caso guardado con la típica de la clase (2,425 kg) reconstruye con la del vendedor", () => {
+    const guardado = {
+      ...e,
+      vehiculos: [
+        { ...camion, masa: { valor: 2425, unidad: "kg", fuente: "supuesto" } },
+        e.vehiculos[1]!,
+      ],
+    } as unknown as Expediente;
+    const v = especDeExpediente(guardado).spec.vehiculos as {
+      masa?: { valor: number; rango?: number[] };
+    }[];
+    expect(v.find((x) => x.masa?.rango)!.masa).toMatchObject({ valor: 6800, rango: [6000, 8000] });
+    // La del perito se respeta.
+    const delPerito = {
+      ...e,
+      vehiculos: [
+        { ...camion, masa: { valor: 9000, unidad: "kg", fuente: "perito" } },
+        e.vehiculos[1]!,
+      ],
+    } as unknown as Expediente;
+    const vp = especDeExpediente(delPerito).spec.vehiculos as {
+      masa?: { valor: number; rango?: number[] };
+    }[];
+    expect(vp.find((x) => x.masa?.valor === 9000)!.masa!.rango).toBeUndefined();
+  });
 });
