@@ -1776,6 +1776,7 @@ En local, con #413 y la caché vacía:
 Node, la escena de producción con el reposo de la moto corregido, 32/128 muestras.
 
 - **Searle se compara por rangos** (#434). Cuadra si el rango de la moto al contacto (p10–p90) toca el de Searle. Con la mediana sola, el caso 5 decía «no cuadra» aunque la reconstrucción contiene todo el rango de Searle. Ahora cuadra, y el texto dice que la proyección acota a la moto. El aviso sale solo si los rangos no se tocan.
+- **Searle «acota», no «cuadra»** (René, 2026-11-28). Si el rango de la reconstrucción contiene al de Searle y es al menos el doble de ancho (`ACOTA_ANCHO`), coincidir no valida nada. El texto dice entonces: «La reconstrucción sola deja a la moto entre 9 y 123 km/h (su choque casi no mueve al camión); la proyección del motociclista a 12 m la acota a 35–58 km/h (Searle)». El paréntesis sale solo si el otro vehículo pesa 10 veces la moto o más (`MASA_QUE_NO_SE_MUEVE`; su cambio de velocidad es a lo más 1/11 del de la moto). Si los rangos no se tocan, el aviso de siempre.
 
 **Caso 7, Lerdo de Tejada y Nicolás Bravo (#430).** El buscador no reconocía un cruce narrado sin tipo de vía. Caía a la búsqueda por calle, perdía «en el centro de Toluca» y ofrecía los 4 cruces. Ahora `cruceSinTipo` lo reconoce. Con «centro», si los demás cruces quedan a 1 km o más y al doble de distancia o más, se queda con el más cercano al centro: el de la colonia Centro, a 100 m; el siguiente está a 1.7 km. La seguridad queda en media, con el aviso de los otros tres.
 

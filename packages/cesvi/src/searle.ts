@@ -49,8 +49,12 @@ export interface ContrasteSearle {
   kmh: { min: number; max: number };
   /** La velocidad al contacto de la moto en la reconstrucción (km/h, mediana), si la hay. */
   reconstruccionKmh: number | null;
-  /** null sin cifra de la reconstrucción; si no, si cae dentro del rango de Searle. */
-  cuadra: boolean | null;
+  /**
+   * null sin cifra de la reconstrucción. «cuadra»: los rangos se tocan. «acota»: la reconstrucción
+   * contiene a Searle y es mucho más ancha (`ACOTA_ANCHO`): Searle no se valida con ella, la acota.
+   * «no_cuadra»: los rangos no se tocan.
+   */
+  relacion: "cuadra" | "acota" | "no_cuadra" | null;
   texto: string;
   aviso: string | null;
 }
@@ -59,6 +63,33 @@ export interface ContrasteSearle {
  * La estimación aparte para el caso: la moto del expediente y la distancia del motociclista que da la
  * narración. null si no hay moto o la narración no da esa distancia.
  */
+/**
+ * Cuántas veces más ancho que el de Searle tiene que ser el rango de la reconstrucción (conteniéndolo)
+ * para decir que Searle la acota y no que «cuadra» (René, 2026-11-28): con el doble o más, la mitad o
+ * más del rango de la reconstrucción queda fuera de Searle, así que coincidir con él no valida nada.
+ */
+export const ACOTA_ANCHO = 2;
+
+/**
+ * Cuántas veces la masa de la moto tiene que pesar el otro vehículo para decir que el choque casi no
+ * lo mueve: con 10 o más, su cambio de velocidad es a lo más 1/11 del de la moto (cantidad de
+ * movimiento), así que el choque casi no informa la velocidad de la moto.
+ */
+export const MASA_QUE_NO_SE_MUEVE = 10;
+
+/** «al camión», «a la pickup»: el otro vehículo por su clase, para el texto. */
+function alVehiculo(clase: string | undefined): string {
+  const c = clase ?? "";
+  if (c === "camion_unitario") return "al camión";
+  if (c === "tractocamion") return "al tractocamión";
+  if (c === "autobus") return "al autobús";
+  if (c === "microbus_combi") return "al microbús";
+  if (c === "pickup") return "a la pickup";
+  if (c === "van") return "a la van";
+  if (c.startsWith("suv")) return "a la SUV";
+  return "al otro vehículo";
+}
+
 export function contrasteSearle(
   e: Expediente,
   velocidades: readonly {
@@ -79,26 +110,45 @@ export function contrasteSearle(
   // caso 5) daba «no cuadra» aunque contiene todo el rango de Searle (René, 2026-11-28).
   const lo = imp?.p10 ?? rec;
   const hi = imp?.p90 ?? rec;
-  const cuadra =
-    lo === null || lo === undefined || hi === null || hi === undefined
-      ? null
-      : hi >= kmh.min - 1 && lo <= kmh.max + 1;
+  const hay = lo !== null && lo !== undefined && hi !== null && hi !== undefined;
+  const tocan = hay && hi >= kmh.min - 1 && lo <= kmh.max + 1;
+  const contiene = hay && lo <= kmh.min + 1 && hi >= kmh.max - 1;
+  const relacion: ContrasteSearle["relacion"] = !hay
+    ? null
+    : !tocan
+      ? "no_cuadra"
+      : contiene && hi - lo >= ACOTA_ANCHO * (kmh.max - kmh.min)
+        ? "acota"
+        : "cuadra";
   const rango = `${Math.round(kmh.min)}–${Math.round(kmh.max)} km/h`;
-  const recRango =
-    lo !== null && lo !== undefined && hi !== null && hi !== undefined
-      ? `${Math.round(lo)}–${Math.round(hi)} km/h`
-      : null;
-  const acota =
-    cuadra && recRango && lo! < kmh.min - 1 && hi! > kmh.max + 1
-      ? ` La reconstrucción deja a ${nombre(moto.id)} entre ${recRango} al contacto: la proyección lo acota.`
-      : "";
-  const texto =
-    `Por la proyección del motociclista a ${metros(d, 0)}: ${rango} al contacto (fórmula de Searle, SAE 831622 y 930659; ` +
-    `fricción del cuerpo en asfalto ${MU_CUERPO_ASFALTO[0]}–${MU_CUERPO_ASFALTO[1]}, Searle 1983; factor de proyección ` +
-    `${FACTOR_PROYECCION[0]}–${FACTOR_PROYECCION[1]} y salida desde ${ALTURA_MOTOCICLISTA_M} m, supuestos). Es una estimación aparte, para contrastar: no cambia la cifra principal.${acota}`;
+  const recRango = hay ? `${Math.round(lo)}–${Math.round(hi)} km/h` : null;
+  const fuente =
+    `fórmula de Searle, SAE 831622 y 930659; fricción del cuerpo en asfalto ${MU_CUERPO_ASFALTO[0]}–${MU_CUERPO_ASFALTO[1]}, ` +
+    `Searle 1983; factor de proyección ${FACTOR_PROYECCION[0]}–${FACTOR_PROYECCION[1]} y salida desde ` +
+    `${ALTURA_MOTOCICLISTA_M} m, supuestos`;
+  let texto: string;
+  if (relacion === "acota") {
+    // Por qué la reconstrucción queda tan abierta, solo si es cierto: el otro vehículo pesa mucho más.
+    const mMoto = moto.masa?.valor;
+    const otro = e.vehiculos
+      .filter((v) => v.id !== moto.id && v.masa?.valor)
+      .sort((a, b) => b.masa!.valor - a.masa!.valor)[0];
+    const porque =
+      mMoto && otro && otro.masa!.valor >= MASA_QUE_NO_SE_MUEVE * mMoto
+        ? ` (su choque casi no mueve ${alVehiculo(otro.clase)})`
+        : "";
+    texto =
+      `La reconstrucción sola deja a la moto entre ${Math.round(lo!)} y ${Math.round(hi!)} km/h${porque}; ` +
+      `la proyección del motociclista a ${metros(d, 0)} la acota a ${rango} (Searle). ` +
+      `Fuente: ${fuente}. Es una estimación aparte: no cambia la cifra principal.`;
+  } else {
+    texto =
+      `Por la proyección del motociclista a ${metros(d, 0)}: ${rango} al contacto (${fuente}). ` +
+      `Es una estimación aparte, para contrastar: no cambia la cifra principal.`;
+  }
   const aviso =
-    cuadra === false
+    relacion === "no_cuadra"
       ? `No cuadra con la reconstrucción: ${nombre(moto.id)} llega al choque entre ${recRango}, fuera de ${rango}. Revisa la distancia del motociclista y las posiciones.`
       : null;
-  return { vehiculo: moto.id, distanciaM: d, kmh, reconstruccionKmh: rec, cuadra, texto, aviso };
+  return { vehiculo: moto.id, distanciaM: d, kmh, reconstruccionKmh: rec, relacion, texto, aviso };
 }
