@@ -27,7 +27,13 @@ import {
 } from "@croquis/solver-ts";
 import { limiteMejorFuera } from "./mejor-fuera";
 import { avisoVelocidadRazonable, UMBRAL_PEATON, umbralDeClase } from "./velocidad-razonable";
-import { candadoFisico, type NoCuadra } from "./candado";
+import {
+  candadoFisico,
+  finContraReposo,
+  REPOSO_LEJOS_M,
+  type FinContraReposo,
+  type NoCuadra,
+} from "./candado";
 import { limiteContraNarracion } from "./contra-narracion";
 import { avisoReversaRapida, limiteVelocidadSupuesta, velocidadSupuestaEnReversa } from "./reversa";
 
@@ -1490,6 +1496,11 @@ export interface HipotesisReconstruccion {
 }
 
 export interface Reconstruccion extends EscenaSolver {
+  /**
+   * Dónde termina la animación de cada vehículo contra su reposo medido (René, 2026-11-28): el 2D y el
+   * 3D dibujan el reposo punteado y los límites dicen la distancia. Sin el campo, no se midió.
+   */
+  finContraReposo?: FinContraReposo[];
   /** El resultado completo del solver (trayectorias, incertidumbre, inversión, consistencia). */
   resultado: Json;
   /**
@@ -1939,7 +1950,7 @@ export function interpretarResultado(
     ids: base.ids,
     velocidades,
   });
-  if (!noCuadra) return rec;
+  if (!noCuadra) return conFinContraReposo(rec, opciones.relieve);
   return {
     ...rec,
     noCuadra,
@@ -2135,6 +2146,24 @@ export const MUESTRAS_DE_REFERENCIA = 12;
 export function notaDeMuestras(r: Pick<Reconstruccion, "resultado">): string {
   const m = muestrasDe(r);
   return m ? `rango del 80 % de ${m.inversion} simulaciones` : "rango del 80 % de las simulaciones";
+}
+
+/**
+ * La reconstrucción con dónde termina la animación de cada vehículo contra su reposo medido y, en los
+ * límites, la distancia («la simulación termina a X m del reposo medido»); más de `REPOSO_LEJOS_M`, con
+ * el aviso de revisar (René, 2026-11-28).
+ */
+function conFinContraReposo(rec: Reconstruccion, relieve: unknown): Reconstruccion {
+  const fines = finContraReposo({ especAnimada: especReconstruida(rec), relieve, ids: rec.ids });
+  if (!fines.length) return rec;
+  const lineas = fines
+    .filter((f) => f.m >= 0.5)
+    .map((f) =>
+      f.m > REPOSO_LEJOS_M
+        ? `${f.vehiculo}: la simulación termina a ${metros(f.m, 1)} del reposo medido, más de un ancho de carril (${metros(REPOSO_LEJOS_M, 0)}): el 2D y el 3D marcan el reposo medido punteado; revisa las posiciones antes de citar la cifra.`
+        : `${f.vehiculo}: la simulación termina a ${metros(f.m, 1)} del reposo medido (el 2D y el 3D lo marcan punteado).`,
+    );
+  return { ...rec, finContraReposo: fines, limites: [...rec.limites, ...lineas] };
 }
 
 /**

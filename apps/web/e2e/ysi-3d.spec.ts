@@ -32,7 +32,8 @@ test("@flujo «¿Y si…?»: al simular, el 3D lleva la hipótesis encima sin pa
   await page.getByTestId("reconstruir").click();
   await expect(page.getByTestId("cifra-reconstruccion")).toBeVisible({ timeout: 240_000 });
 
-  // El 3D, antes de la hipótesis: sin fantasma.
+  // El 3D, antes de la hipótesis: sin el fantasma de «¿Y si…?» (el del reposo medido puede estar, René
+  // 2026-11-28).
   await page.getByTestId("vista-3d").click();
   await expect(page.getByTestId("visor-unity")).toHaveAttribute("data-fase", "listo", {
     timeout: 90_000,
@@ -45,7 +46,7 @@ test("@flujo «¿Y si…?»: al simular, el 3D lleva la hipótesis encima sin pa
           (JSON.parse(String(m.datos.json)) as { fantasma?: { etiqueta: string } }).fantasma ??
           null,
       );
-  expect((await fantasmas()).at(-1)).toBeNull();
+  expect((await fantasmas()).at(-1)?.etiqueta ?? "").not.toMatch(/¿y si/i);
 
   // Simula A 40 km/h más rápido: el 3D la recibe en seguida, aún en la Reconstrucción.
   await page.getByTestId("abrir-ysi").click();

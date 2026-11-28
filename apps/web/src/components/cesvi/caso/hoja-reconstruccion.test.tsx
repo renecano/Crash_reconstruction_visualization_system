@@ -131,6 +131,23 @@ describe("la cifra muy por arriba del límite de la vía (René, 2026-11-26)", (
   });
 });
 
+describe("la animación lejos del reposo medido (René, 2026-11-28)", () => {
+  const fin = (m: number) => ({
+    ...reconstruccion(50, 45, 55),
+    finContraReposo: [{ vehiculo: "V2", m, reposo: { x: 0, y: 0, rumbo_deg: 0 } }],
+  });
+  it("más de un carril: el aviso junto a la cifra", () => {
+    pintar(fin(3.9) as Reconstruccion);
+    expect(screen.getByTestId("reposo-lejos").textContent).toMatch(
+      /^B · Camaro: la simulación termina a 3\.9 m del reposo medido, más de un ancho de carril/,
+    );
+  });
+  it("dentro del carril: sin aviso (va en los límites)", () => {
+    pintar(fin(2.9) as Reconstruccion);
+    expect(screen.queryByTestId("reposo-lejos")).toBeNull();
+  });
+});
+
 describe("la proyección del motociclista, aparte (René, 2026-11-28)", () => {
   it("se ve junto a la cifra, con su aviso si no cuadra", () => {
     render(

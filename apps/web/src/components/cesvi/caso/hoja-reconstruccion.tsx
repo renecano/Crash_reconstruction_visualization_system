@@ -9,6 +9,7 @@ import {
   MEDIO_EN_PALABRAS,
   evidenciaEnPalabras,
   mejorFueraDelRango,
+  REPOSO_LEJOS_M,
   type ContrasteSearle,
   type Reconstruccion,
   sinCifraEnTexto,
@@ -99,6 +100,8 @@ export function CifraReconstruccion({
     ];
   });
   // Una cifra muy por arriba del límite de su vía (René, 2026-11-26): junto a la cifra.
+  // Donde la animación termina lejos del reposo medido (René, 2026-11-28): a la vista, junto a la cifra.
+  const repososLejos = (r.finContraReposo ?? []).filter((f) => f.m > REPOSO_LEJOS_M);
   const sobreElLimite = r.limites.flatMap((l) => {
     const m = /^(V\d+): (la cifra .* arriba del límite de esta vía .*)$/.exec(l);
     return m ? [`${nombres[m[1]!] ?? m[1]}: ${m[2]}`] : [];
@@ -184,6 +187,18 @@ export function CifraReconstruccion({
               data-testid="contra-narracion"
             >
               {c}
+            </p>
+          ))}
+          {repososLejos.map((f) => (
+            <p
+              key={`reposo-${f.vehiculo}`}
+              className="t-nota text-senal-texto"
+              role="note"
+              data-testid="reposo-lejos"
+            >
+              {nombres[f.vehiculo] ?? f.vehiculo}: la simulación termina a {F.metros(f.m, 1)} del
+              reposo medido, más de un ancho de carril; el 2D y el 3D marcan el reposo medido
+              punteado. Revisa las posiciones antes de citar la cifra.
             </p>
           ))}
           {searle ? (
