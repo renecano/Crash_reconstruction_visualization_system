@@ -4,6 +4,7 @@
  * corchete bajo el eje, y el mejor ajuste con la marca naranja. Sustituye al histograma de barras:
  * los mismos datos, pero se ve que el rango sale de muchas reconstrucciones y no de una fórmula.
  */
+import { useEffect, useRef, useState } from "react";
 import { formato as F } from "@croquis/cesvi";
 import {
   marcasDelEje,
@@ -31,6 +32,19 @@ export function NubeSimulaciones({
   p90: number | undefined;
 }) {
   const nube = nubeDeSimulaciones(barras);
+  // El ancho del eje en pantalla: de él sale cada cuánto va un número sin encimarse.
+  const eje = useRef<HTMLDivElement>(null);
+  const [anchoEje, setAnchoEje] = useState(300);
+  useEffect(() => {
+    const el = eje.current;
+    if (!el) return;
+    const medir = () => setAnchoEje(el.getBoundingClientRect().width || 300);
+    medir();
+    if (typeof ResizeObserver === "undefined") return;
+    const o = new ResizeObserver(medir);
+    o.observe(el);
+    return () => o.disconnect();
+  }, []);
   const filas = Math.max(1, ...nube.columnas.map((c) => c.puntos));
   const ini = barras[0]?.desde ?? 0;
   const ancho = Math.max(1, barras.length);
@@ -65,7 +79,11 @@ export function NubeSimulaciones({
           ))}
         </div>
       </div>
-      <div className="relative h-[1.9rem] border-t border-linea font-mono text-[0.6875rem] text-texto-3">
+      <div
+        ref={eje}
+        className="relative h-[1.9rem] border-t border-linea font-mono text-[0.6875rem] text-texto-3"
+        data-testid="nube-eje"
+      >
         {conRango ? (
           <span
             className="nube-corchete absolute top-0"
@@ -85,9 +103,10 @@ export function NubeSimulaciones({
             <span className="h-[10px] w-[10px] rounded-full bg-senal" />
           </span>
         ) : null}
-        {marcasDelEje(barras).map((m) => (
+        {marcasDelEje(barras, anchoEje).map((m) => (
           <span
             key={m}
+            data-marca={m}
             className="absolute top-[0.7rem] -translate-x-1/2"
             style={{ left: `${pos(m)}%` }}
           >

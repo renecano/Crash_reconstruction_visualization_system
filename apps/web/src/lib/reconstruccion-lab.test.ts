@@ -5,6 +5,8 @@ import {
   histograma,
   nubeDeSimulaciones,
   marcasDelEje,
+  pasoDelEje,
+  pxPorMarca,
   protagonista,
   posEnHistograma,
   rangoDeVelocidad,
@@ -83,8 +85,35 @@ describe("la reconstrucción (Laboratorio §8)", () => {
   it("las marcas del eje caen en múltiplos redondos", () => {
     const b = histograma([22, 47], 25, 45);
     expect(marcasDelEje(b)).toEqual([25, 30, 35, 40, 45]);
-    expect(marcasDelEje(histograma([30, 33], 30, 33))).toEqual([30, 32, 34]);
+    expect(marcasDelEje(histograma([30, 33], 30, 33))).toEqual([30, 31, 32, 33, 34]);
     expect(marcasDelEje([])).toEqual([]);
+  });
+
+  // René, 2026-11-28: con 25 a 165 km/h los números se encimaban («253035404550…»).
+  it("el paso sale del ancho del rango y del espacio: nunca se enciman (angosto, medio y ancho)", () => {
+    for (const [ini, fin] of [
+      [18, 22],
+      [15, 85],
+      [25, 165],
+    ] as const) {
+      const b = histograma([ini, fin], ini, fin);
+      for (const anchoPx of [180, 260, 360, 520, 800]) {
+        const marcas = marcasDelEje(b, anchoPx);
+        const desde = b[0]!.desde;
+        const hasta = b.at(-1)!.desde + 1;
+        const px = (m: number) => ((m - desde) / (hasta - desde)) * anchoPx;
+        expect(marcas.length).toBeGreaterThanOrEqual(2);
+        for (let i = 1; i < marcas.length; i++) {
+          const cifras = Math.max(String(marcas[i - 1]).length, String(marcas[i]).length);
+          expect(px(marcas[i]!) - px(marcas[i - 1]!)).toBeGreaterThanOrEqual(pxPorMarca(cifras));
+        }
+      }
+    }
+    // Y con pasos redondos: 25 a 165 en un eje de 300 px va de 20 en 20.
+    expect(pasoDelEje(25, 166, 300)).toBe(20);
+    expect(marcasDelEje(histograma([25, 165], 25, 165), 300)).toEqual([
+      40, 60, 80, 100, 120, 140, 160,
+    ]);
   });
 
   it("los tooltips de la escena dicen lo que hay, y «sin dato» si no lo hay", () => {

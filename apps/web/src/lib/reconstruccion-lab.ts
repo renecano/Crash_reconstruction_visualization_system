@@ -119,11 +119,35 @@ export function nubeDeSimulaciones(
 }
 
 /** Las marcas del eje del histograma: cada 5 km/h (cada 2 si el rango es angosto). */
-export function marcasDelEje(barras: readonly BarraHistograma[]): number[] {
+/** Los pasos redondos del eje (km/h). */
+export const PASOS_EJE = [1, 2, 5, 10, 20, 25, 50, 100, 200] as const;
+
+/**
+ * Lo que necesita cada número del eje (px): ~6.6 px por cifra a 11 px en la monoespaciada, más aire
+ * para que dos números vecinos nunca se toquen.
+ */
+export const pxPorMarca = (cifras: number) => cifras * 6.6 + 18;
+
+/** El paso del eje: el más fino de `PASOS_EJE` con el que los números caben en `anchoPx` sin encimarse. */
+export function pasoDelEje(ini: number, fin: number, anchoPx: number): number {
+  const rango = Math.max(1, fin - ini);
+  const cifras = String(Math.max(Math.abs(Math.floor(ini)), Math.abs(Math.ceil(fin)))).length;
+  return (
+    PASOS_EJE.find((p) => (Math.max(1, anchoPx) * p) / rango >= pxPorMarca(cifras)) ??
+    PASOS_EJE[PASOS_EJE.length - 1]!
+  );
+}
+
+/**
+ * Las marcas del eje de la nube (René, 2026-11-28: con un rango ancho, de 25 a 165 km/h, los números
+ * se encimaban): el paso sale del ancho del rango y del espacio que hay (`anchoPx`, el ancho del eje
+ * en pantalla), cada 1, 2, 5, 10, 20, 25… km/h.
+ */
+export function marcasDelEje(barras: readonly BarraHistograma[], anchoPx = 300): number[] {
   if (!barras.length) return [];
   const ini = barras[0]!.desde;
   const fin = barras.at(-1)!.desde + 1;
-  const paso = fin - ini <= 8 ? 2 : 5;
+  const paso = pasoDelEje(ini, fin, anchoPx);
   const out: number[] = [];
   for (let k = Math.ceil(ini / paso) * paso; k <= fin; k += paso) out.push(k);
   return out;
