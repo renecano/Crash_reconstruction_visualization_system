@@ -86,6 +86,43 @@ export function masaDeModelo(v: Expediente["vehiculos"][number]): MasaDeModelo |
 }
 
 /**
+ * Masas que no salen de una ficha del fabricante sino de un anuncio de venta, como supuesto declarado
+ * y visible, con su rango (René, 2026-11-28: el camión de volteo del caso 5 de la demo tomaba la típica
+ * de su clase, 2,425 kg, que es de camionetas ligeras). El perito la sube hasta el peso bruto si
+ * iba cargado.
+ */
+export interface MasaDeVendedor {
+  marca: RegExp;
+  modelo: RegExp;
+  que: string;
+  kg: number;
+  rango: [number, number];
+  /** kg: el peso bruto vehicular (GVWR), lo más que puede pesar cargado. */
+  bruto: number;
+  fuente: string;
+}
+
+export const MASAS_DE_VENDEDOR: readonly MasaDeVendedor[] = [
+  {
+    marca: /international/i,
+    modelo: /^\s*4300\b/,
+    que: "International 4300 de volteo",
+    kg: 6800,
+    rango: [6000, 8000],
+    bruto: 15000,
+    fuente:
+      "anuncio de venta, International 4300 4x2 de volteo 2015: GVWR 33,000 lb, peso vacío aprox. 15,000 lb (truckpaper.com/listing/for-sale/257197827); dato de un vendedor, no del fabricante",
+  },
+];
+
+/** La masa de vendedor del vehículo, si su marca y su modelo la tienen. */
+export function masaDeVendedor(v: Expediente["vehiculos"][number]): MasaDeVendedor | null {
+  const marca = v.marca?.valor ?? "";
+  const modelo = v.modelo?.valor ?? "";
+  return MASAS_DE_VENDEDOR.find((m) => m.marca.test(marca) && m.modelo.test(modelo)) ?? null;
+}
+
+/**
  * La masa de cada vehículo que no la tiene y cuyo modelo se conoce (René, 2026-11-20), como supuesto
  * declarado: la de su ficha por año (`fichaDe`), la de la ficha de su modelo (`masaDeModelo`) o, si la
  * ficha de su modelo no publica la masa, la típica de su clase. Sin modelo no se toca: se pregunta.
@@ -97,7 +134,11 @@ export function conMasasDelModelo(
   let cambio = false;
   const vehiculos = e.vehiculos.map((v) => {
     if (v.masa || !v.modelo?.valor) return v;
-    const kg = fichaDe(v)?.masa_kg ?? masaDeModelo(v)?.masa_kg ?? tipica(v.clase)?.valor;
+    const kg =
+      fichaDe(v)?.masa_kg ??
+      masaDeModelo(v)?.masa_kg ??
+      masaDeVendedor(v)?.kg ??
+      tipica(v.clase)?.valor;
     if (kg === undefined) return v;
     cambio = true;
     return { ...v, masa: { valor: kg, unidad: "kg" as const, fuente: "supuesto" as const } };

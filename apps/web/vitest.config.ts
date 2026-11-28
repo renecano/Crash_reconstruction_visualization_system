@@ -15,6 +15,7 @@ export const PESADAS = [
   "src/lib/velocidad-del-perito.*.test.ts",
   "src/lib/visor-unity/deformacion-medida.test.ts",
   "src/lib/objetos-narrados.test.ts",
+  "src/lib/reposo-medido.test.ts",
 ];
 const cuales = process.env.CROQUIS_PRUEBAS;
 

@@ -27,7 +27,14 @@ import {
 } from "@croquis/solver-ts";
 import { limiteMejorFuera } from "./mejor-fuera";
 import { avisoVelocidadRazonable, UMBRAL_PEATON, umbralDeClase } from "./velocidad-razonable";
-import { candadoFisico, type NoCuadra } from "./candado";
+import {
+  candadoFisico,
+  finContraReposo,
+  REPOSO_LEJOS_M,
+  simularAnimada,
+  type FinContraReposo,
+  type NoCuadra,
+} from "./candado";
 import { limiteContraNarracion } from "./contra-narracion";
 import { avisoReversaRapida, limiteVelocidadSupuesta, velocidadSupuestaEnReversa } from "./reversa";
 
@@ -65,6 +72,7 @@ import { rigidezEnKilo } from "./verificacion";
 import { avanzar, desdeMetros, enMetros, rectanguloVehiculo, type LonLat } from "./geo";
 import { objetosDe, TIPOS_OBJETO } from "./objetos";
 import { medidasDe } from "./poses-impacto";
+import { masaDeVendedor } from "./fichas";
 import { arranqueSobreElEje, ejeDeLaCalle, type EjeCalle } from "./eje-calle";
 import { cruceDeLaVuelta } from "./vuelta";
 import { viasDelNivel } from "./nivel-via";
@@ -83,6 +91,7 @@ import { limiteDeCobertura } from "./cobertura";
 import { iluminacionDeHora } from "./iluminacion";
 import { distanciaProyeccion, OBJETO_PERSONA, personaDelAtropello } from "./personas";
 import { conObjetosNarrados } from "./objetos-narrados";
+import { AVISO_VOLCADURA, volcaduraSinChoque } from "./volcadura";
 import { grados, kmhConUnidad, metros, rangoKmh } from "./formato";
 
 type Json = Record<string, unknown>;
@@ -392,6 +401,11 @@ export interface EscenaSolver {
   limites: string[];
   /** El punto de impacto en el mapa (lon, lat): el origen de la escena. null sin posiciones de impacto. */
   origen: LonLat | null;
+  /**
+   * Por qué Croquis no calcula una velocidad en este caso (una volcadura sin choque, René 2026-11-28):
+   * la reconstrucción no trae cifras y el 3D muestra cada vehículo donde quedó.
+   */
+  sinCalculo?: string;
   /** La velocidad narrada de cada vehículo del expediente, para decir si las posiciones la contradicen. */
   narradas?: Record<string, VelocidadNarrada>;
   /**
@@ -618,11 +632,21 @@ export function especDeExpediente(e0: Expediente, specId = "caso-nuevo"): Escena
   for (const v of vehiculos) {
     const sv = spec.vehiculos[orden.indexOf(v.id)]!;
     if (v.masa && v.masa.unidad === "kg") {
+      // La de un anuncio de venta (René, 2026-11-28), con su rango y su nota: el Monte Carlo la sortea.
+      const vendedor = v.masa.fuente === "supuesto" ? masaDeVendedor(v) : null;
+      const deVendedor = vendedor && v.masa.valor === vendedor.kg ? vendedor : null;
       sv.masa = {
         valor: v.masa.valor,
         unidad: "kg",
         ...(v.masa.fuente === "supuesto" ? { fuente: "supuesto", confianza: 0.5 } : DEL_PERITO),
+        ...(deVendedor
+          ? { rango: deVendedor.rango, nota: `Supuesto: ${deVendedor.fuente}.`.slice(0, 300) }
+          : {}),
       };
+      if (deVendedor)
+        limites.push(
+          `${v.id} (${deVendedor.que}): su masa vacía, ${Math.round(deVendedor.kg).toLocaleString("en-US")} kg (de ${deVendedor.rango[0].toLocaleString("en-US")} a ${deVendedor.rango[1].toLocaleString("en-US")} kg), es un supuesto de un anuncio de venta, no del fabricante (${deVendedor.fuente}). Si iba cargado, súbela hasta su peso bruto, unos ${deVendedor.bruto.toLocaleString("en-US")} kg.`,
+        );
     }
     // La velocidad que dice o describe la narración, la que dio el perito o la típica de la vía
     // (ronda 4): un supuesto declarado con su rango, que solo pesa si la evidencia no la fija.
@@ -1252,7 +1276,15 @@ export function especDeExpediente(e0: Expediente, specId = "caso-nuevo"): Escena
   const velocidadesNarradas = Object.fromEntries(
     e0.vehiculos.flatMap((v) => (v.velocidad_narrada ? [[v.id, v.velocidad_narrada]] : [])),
   );
-  return { spec, ids, limites, origen, narradas: velocidadesNarradas, posesDeImpacto };
+  return {
+    spec,
+    ids,
+    limites,
+    origen,
+    narradas: velocidadesNarradas,
+    posesDeImpacto,
+    ...(volcaduraSinChoque(e) ? { sinCalculo: AVISO_VOLCADURA } : {}),
+  };
 }
 
 const CARA_POR_OMISION = "B";
@@ -1476,6 +1508,11 @@ export interface HipotesisReconstruccion {
 }
 
 export interface Reconstruccion extends EscenaSolver {
+  /**
+   * Dónde termina la animación de cada vehículo contra su reposo medido (René, 2026-11-28): el 2D y el
+   * 3D dibujan el reposo punteado y los límites dicen la distancia. Sin el campo, no se midió.
+   */
+  finContraReposo?: FinContraReposo[];
   /** El resultado completo del solver (trayectorias, incertidumbre, inversión, consistencia). */
   resultado: Json;
   /**
@@ -1908,15 +1945,28 @@ export function interpretarResultado(
     elegida: null,
     terreno,
   };
+  // Lo que Croquis no calcula (una volcadura sin choque): sin cifras, y se dice por qué.
+  if (base.sinCalculo)
+    return {
+      ...rec,
+      sinCalculo: base.sinCalculo,
+      velocidades: velocidades.map((v) => ({ ...v, previa: null, impacto: null })),
+      hipotesis: null,
+      limites: [base.sinCalculo, ...limites],
+    };
   // El candado físico (René, 2026-11-24): si la cifra no cuadra con la física o con lo que reproduce
   // el 3D, no se presenta como resultado; se dice qué no cuadra y qué revisar.
+  // La escena animada se simula una sola vez: el candado y la medida contra el reposo la comparten.
+  const especAnimada = especReconstruida(rec);
+  const simulado = simularAnimada(especAnimada, opciones.relieve ?? null);
   const { noCuadra } = candadoFisico({
-    especAnimada: especReconstruida(rec),
+    especAnimada,
     relieve: opciones.relieve ?? null,
     ids: base.ids,
     velocidades,
+    simulado,
   });
-  if (!noCuadra) return rec;
+  if (!noCuadra) return conFinContraReposo(rec, especAnimada, simulado);
   return {
     ...rec,
     noCuadra,
@@ -2052,8 +2102,8 @@ function reconstruirUnaVez(
  */
 export function expedienteConTipicas(e: Expediente, r: Reconstruccion): Expediente | null {
   // Lo que no cuadra no trae cifras (el candado las quita): no es que la evidencia no las fije, así
-  // que no se le ponen las típicas de la vía (René, 2026-11-24).
-  if (r.noCuadra) return null;
+  // que no se le ponen las típicas de la vía (René, 2026-11-24). Tampoco lo que no se calcula.
+  if (r.noCuadra || r.sinCalculo) return null;
   const detenidos = new Set(
     (e.versiones ?? [])
       .find((x) => x.tipo === "evidencia")
@@ -2112,6 +2162,28 @@ export const MUESTRAS_DE_REFERENCIA = 12;
 export function notaDeMuestras(r: Pick<Reconstruccion, "resultado">): string {
   const m = muestrasDe(r);
   return m ? `rango del 80 % de ${m.inversion} simulaciones` : "rango del 80 % de las simulaciones";
+}
+
+/**
+ * La reconstrucción con dónde termina la animación de cada vehículo contra su reposo medido y, en los
+ * límites, la distancia («la simulación termina a X m del reposo medido»); más de `REPOSO_LEJOS_M`, con
+ * el aviso de revisar (René, 2026-11-28).
+ */
+function conFinContraReposo(
+  rec: Reconstruccion,
+  especAnimada: Json,
+  simulado: Json | null,
+): Reconstruccion {
+  const fines = finContraReposo({ especAnimada, ids: rec.ids, simulado });
+  if (!fines.length) return rec;
+  const lineas = fines
+    .filter((f) => f.m >= 0.5)
+    .map((f) =>
+      f.m > REPOSO_LEJOS_M
+        ? `${f.vehiculo}: la simulación termina a ${metros(f.m, 1)} del reposo medido, más de un ancho de carril (${metros(REPOSO_LEJOS_M, 0)}): el 2D y el 3D marcan el reposo medido punteado; revisa las posiciones antes de citar la cifra.`
+        : `${f.vehiculo}: la simulación termina a ${metros(f.m, 1)} del reposo medido (el 2D y el 3D lo marcan punteado).`,
+    );
+  return { ...rec, finContraReposo: fines, limites: [...rec.limites, ...lineas] };
 }
 
 /**
@@ -2187,7 +2259,7 @@ export function especReconstruida(r: Reconstruccion): Json {
   // El candado físico (René, 2026-11-24): lo que no cuadra no se anima. El 3D muestra a cada vehículo
   // quieto donde el perito dijo que quedó, sin choque: la animación nunca muestra una velocidad que
   // Croquis no presenta.
-  if (r.noCuadra) {
+  if (r.noCuadra || r.sinCalculo) {
     for (const sv of spec.vehiculos) {
       const fin = (sv.posicion_final ?? null) as Json | null;
       if (fin) sv.posicion_inicial = { ...fin };

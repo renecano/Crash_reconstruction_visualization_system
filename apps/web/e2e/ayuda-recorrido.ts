@@ -60,6 +60,13 @@ export async function irAPaso(page: Page, n: number) {
 export async function sinRed(page: Page) {
   await page.route("**/api/osm?**", (r) => r.fulfill({ json: { elements: [] } }));
   await page.route("**/api/lugar?**", (r) => r.fulfill({ json: { resultados: [] } }));
+  // La búsqueda del lugar narrado iba a la red real (Overpass): su demora variaba y, si llegaba
+  // después del primer choque, movía el mapa (la carambola se agotaba a los 180 s, 2026-11-28).
+  await page.route("**/api/lugar/narrado", (r) =>
+    r.fulfill({
+      json: { resultado: { encontrado: false, explicacion: "Sin red en la prueba." } },
+    }),
+  );
 }
 
 /** El mapa de la escena fácil, listo, al trabajar (un reporte de la reproducción abre al presentar). */
@@ -97,10 +104,17 @@ export async function tocarEnMetros(page: Page, desde: string, este: number, nor
       },
       [x, y],
     );
-    if (libre || intento >= 3) {
+    const dentro =
+      x >= caja.x && x <= caja.x + caja.width && y >= caja.y && y <= caja.y + caja.height;
+    if (libre || (intento >= 3 && dentro)) {
       await mapa.click({ position: { x: x - caja.x, y: y - caja.y } });
       return;
     }
+    // Fuera del mapa: un click ahí se reintenta hasta agotar la prueba (180 s); mejor fallar ya.
+    if (intento >= 3)
+      throw new Error(
+        `tocarEnMetros: ${este} m al este y ${norte} m al norte de «${desde}» quedan fuera del mapa (${Math.round(x)}, ${Math.round(y)}; ${m} m/px): algo movió el mapa.`,
+      );
     await page.getByTestId("alejar").click();
   }
 }
