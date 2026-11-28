@@ -78,7 +78,7 @@ export function contrasteSearle(
     `${FACTOR_PROYECCION[0]}–${FACTOR_PROYECCION[1]} y salida desde ${ALTURA_MOTOCICLISTA_M} m, supuestos). Es una estimación aparte, para contrastar: no cambia la cifra principal.`;
   const aviso =
     cuadra === false
-      ? `No cuadra con la reconstrucción: ${nombre(moto.id)} llega al choque a ${kmhConUnidad(rec!, "reconstruccion")}, fuera de ${rango}. Revisa la distancia del motociclista y las posiciones.`
+      ? `No cuadra con la reconstrucción: ${nombre(moto.id)} llega al choque a ${kmhConUnidad(rec, "reconstruccion")}, fuera de ${rango}. Revisa la distancia del motociclista y las posiciones.`
       : null;
   return { vehiculo: moto.id, distanciaM: d, kmh, reconstruccionKmh: rec, cuadra, texto, aviso };
 }
