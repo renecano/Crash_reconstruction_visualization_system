@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { usePisoMapaReal } from "@/components/visor-unity/mapa-real";
 import { EnRanura } from "@/components/visor-unity/marco-vista";
 import type { Reconstruccion } from "@croquis/cesvi";
-import { croquisPericial, type ViaCroquis } from "@/lib/croquis-pericial";
+import { croquisPericial, repososMedidosDe, type ViaCroquis } from "@/lib/croquis-pericial";
 import type { ResultadoMaqueta } from "@/lib/maqueta";
 import { ajustar, ajusteEnPalabras, PASO_AJUSTE_M, SIN_AJUSTE } from "@/lib/visor-unity/piso";
 import { factorRueda, mover, PASO_ZOOM, VISTA_INICIAL, zoomEn, type Vista } from "@/lib/zoom-vista";
@@ -67,6 +67,7 @@ export function CroquisPericialVista({
         proporcion,
         todo,
         color,
+        repososMedidos: repososMedidosDe(r),
         fondo:
           fondo !== "ninguno" && piso.piso
             ? {
@@ -78,7 +79,7 @@ export function CroquisPericialVista({
               }
             : null,
       }),
-    [resultado, vias, nombres, proporcion, todo, color, fondo, piso.piso],
+    [resultado, vias, nombres, proporcion, todo, color, fondo, piso.piso, r],
   );
   const letras = Object.values(nombres);
 

@@ -9,6 +9,8 @@ import {
   MEDIO_EN_PALABRAS,
   evidenciaEnPalabras,
   mejorFueraDelRango,
+  REPOSO_LEJOS_M,
+  type ContrasteSearle,
   type Reconstruccion,
   sinCifraEnTexto,
 } from "@croquis/cesvi";
@@ -32,8 +34,11 @@ export function CifraReconstruccion({
   nombres,
   decisiones,
   onRepetir,
+  searle = null,
 }: {
   r: Reconstruccion;
+  /** La proyección del motociclista (Searle), aparte, para contrastar (René, 2026-11-28). */
+  searle?: ContrasteSearle | null;
   /** Cómo se llama cada vehículo en pantalla («B · Tacoma»), por su id. */
   nombres: Record<string, string>;
   /** Lo que Croquis decidió porque el perito no lo sabía («por dónde venía B · Tacoma»). */
@@ -95,6 +100,8 @@ export function CifraReconstruccion({
     ];
   });
   // Una cifra muy por arriba del límite de su vía (René, 2026-11-26): junto a la cifra.
+  // Donde la animación termina lejos del reposo medido (René, 2026-11-28): a la vista, junto a la cifra.
+  const repososLejos = (r.finContraReposo ?? []).filter((f) => f.m > REPOSO_LEJOS_M);
   const sobreElLimite = r.limites.flatMap((l) => {
     const m = /^(V\d+): (la cifra .* arriba del límite de esta vía .*)$/.exec(l);
     return m ? [`${nombres[m[1]!] ?? m[1]}: ${m[2]}`] : [];
@@ -182,6 +189,28 @@ export function CifraReconstruccion({
               {c}
             </p>
           ))}
+          {repososLejos.map((f) => (
+            <p
+              key={`reposo-${f.vehiculo}`}
+              className="t-nota text-senal-texto"
+              role="note"
+              data-testid="reposo-lejos"
+            >
+              {nombres[f.vehiculo] ?? f.vehiculo}: la simulación termina a {F.metros(f.m, 1)} del
+              reposo medido, más de un ancho de carril; el 2D y el 3D marcan el reposo medido
+              punteado. Revisa las posiciones antes de citar la cifra.
+            </p>
+          ))}
+          {searle ? (
+            <div className="flex flex-col gap-1" data-testid="searle-motociclista">
+              <p className="t-nota">{searle.texto}</p>
+              {searle.aviso ? (
+                <p className="t-nota text-senal-texto" role="note" data-testid="searle-no-cuadra">
+                  {searle.aviso}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
           {sobreElLimite.map((c) => (
             <p
               key={c}
@@ -254,6 +283,15 @@ export function CifraReconstruccion({
             </div>
           </details>
         </>
+      ) : r.sinCalculo ? (
+        // Lo que Croquis todavía no calcula (una volcadura sin choque, René 2026-11-28): sin cifra, y
+        // el croquis y el dictamen siguen.
+        <div className="flex flex-col gap-2" data-testid="sin-calculo">
+          <p className="t-cuerpo font-semibold">{r.sinCalculo}</p>
+          <p className="t-nota">
+            El croquis y el 3D muestran el vehículo donde quedó, sin animar el hecho.
+          </p>
+        </div>
       ) : r.noCuadra ? (
         // El candado físico (René, 2026-11-24): la cifra no se presenta; se dice qué no cuadra y qué
         // revisar. El 3D deja a los vehículos donde quedaron, sin animar el choque.

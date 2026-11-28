@@ -23,7 +23,7 @@ import { useEffect, useRef, useState } from "react";
 import { huellaDelCaso, validacionVigente, type ValidacionPerito } from "@/lib/caso-guardado";
 import { conCallesDelMapa } from "@/lib/calles-del-mapa";
 import { croquisDeReconstruccion } from "@/lib/croquis-caso";
-import { croquisPericial, svgAPng, viasDeEscena } from "@/lib/croquis-pericial";
+import { croquisPericial, repososMedidosDe, svgAPng, viasDeEscena } from "@/lib/croquis-pericial";
 import type { ResultadoMaqueta } from "@/lib/maqueta";
 import type { EscenaSpec } from "@croquis/scene-schema";
 import { croquisSobreMapa } from "@/lib/croquis-mapa";
@@ -218,7 +218,7 @@ export function DictamenCaso({
       reconstruccion.resultado as unknown as ResultadoMaqueta,
       viasDeEscena(spec as unknown as EscenaSpec),
       letras,
-      { proporcion: 1.6 },
+      { proporcion: 1.6, repososMedidos: repososMedidosDe(reconstruccion) },
     );
     const pericial = await svgAPng(svg, 1600, 1000);
     if (pericial) return { imagen: pericial, sobreMapa: false, tipo: "pericial" as const };

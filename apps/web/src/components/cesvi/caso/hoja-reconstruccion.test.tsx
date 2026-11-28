@@ -1,4 +1,4 @@
-import type { Reconstruccion } from "@croquis/cesvi";
+import { avisoSobreElLimite, type Reconstruccion } from "@croquis/cesvi";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { CifraReconstruccion } from "./hoja-reconstruccion";
@@ -111,5 +111,63 @@ describe("la velocidad que dio el perito junto a la cifra (René, 2026-11-27)", 
     );
     expect(screen.getByTestId("metodo-cifra").textContent).toBe("Velocidad medida, no ajustada");
     expect(screen.queryByTestId("cifra-rango")).toBeNull();
+  });
+});
+
+describe("la cifra muy por arriba del límite de la vía (René, 2026-11-26)", () => {
+  it("se dice junto a la cifra, con el nombre del vehículo", () => {
+    const aviso = avisoSobreElLimite("V2", 95, { kmh: 50, fuente: "OpenStreetMap" })!;
+    pintar({ ...reconstruccion(95, 90, 99), limites: [aviso] } as Reconstruccion);
+    const nota = screen.getByTestId("sobre-el-limite").textContent!;
+    expect(nota).toMatch(/^B · Camaro: la cifra/);
+    expect(nota).toContain("queda más de 40 km/h arriba del límite de esta vía");
+    expect(nota).toContain("revisa las posiciones finales y las medidas antes de usarla");
+  });
+
+  it("dentro del margen, no hay aviso", () => {
+    expect(avisoSobreElLimite("V2", 85, { kmh: 50, fuente: "OpenStreetMap" })).toBeNull();
+    pintar(reconstruccion(85, 80, 90));
+    expect(screen.queryByTestId("sobre-el-limite")).toBeNull();
+  });
+});
+
+describe("la animación lejos del reposo medido (René, 2026-11-28)", () => {
+  const fin = (m: number) => ({
+    ...reconstruccion(50, 45, 55),
+    finContraReposo: [{ vehiculo: "V2", m, reposo: { x: 0, y: 0, rumbo_deg: 0 } }],
+  });
+  it("más de un carril: el aviso junto a la cifra", () => {
+    pintar(fin(3.9) as Reconstruccion);
+    expect(screen.getByTestId("reposo-lejos").textContent).toMatch(
+      /^B · Camaro: la simulación termina a 3\.9 m del reposo medido, más de un ancho de carril/,
+    );
+  });
+  it("dentro del carril: sin aviso (va en los límites)", () => {
+    pintar(fin(2.9) as Reconstruccion);
+    expect(screen.queryByTestId("reposo-lejos")).toBeNull();
+  });
+});
+
+describe("la proyección del motociclista, aparte (René, 2026-11-28)", () => {
+  it("se ve junto a la cifra, con su aviso si no cuadra", () => {
+    render(
+      <CifraReconstruccion
+        r={reconstruccion(50, 45, 55)}
+        nombres={{ V2: "B · Italika" }}
+        decisiones={[]}
+        onRepetir={() => undefined}
+        searle={{
+          vehiculo: "V2",
+          distanciaM: 12,
+          kmh: { min: 35, max: 58 },
+          reconstruccionKmh: 85,
+          cuadra: false,
+          texto: "Por la proyección del motociclista a 12 m: 35–58 km/h al contacto.",
+          aviso: "No cuadra con la reconstrucción: B · Italika llega al choque a 85 km/h.",
+        }}
+      />,
+    );
+    expect(screen.getByTestId("searle-motociclista").textContent).toContain("a 12 m: 35–58 km/h");
+    expect(screen.getByTestId("searle-no-cuadra").textContent).toMatch(/^No cuadra/);
   });
 });

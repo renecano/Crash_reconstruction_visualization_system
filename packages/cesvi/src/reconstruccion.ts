@@ -27,7 +27,13 @@ import {
 } from "@croquis/solver-ts";
 import { limiteMejorFuera } from "./mejor-fuera";
 import { avisoVelocidadRazonable, UMBRAL_PEATON, umbralDeClase } from "./velocidad-razonable";
-import { candadoFisico, type NoCuadra } from "./candado";
+import {
+  candadoFisico,
+  finContraReposo,
+  REPOSO_LEJOS_M,
+  type FinContraReposo,
+  type NoCuadra,
+} from "./candado";
 import { limiteContraNarracion } from "./contra-narracion";
 import { avisoReversaRapida, limiteVelocidadSupuesta, velocidadSupuestaEnReversa } from "./reversa";
 
@@ -82,6 +88,8 @@ import { terrenoDeEscena, terrenoReconstruido, type TerrenoReconstruido } from "
 import { limiteDeCobertura } from "./cobertura";
 import { iluminacionDeHora } from "./iluminacion";
 import { distanciaProyeccion, OBJETO_PERSONA, personaDelAtropello } from "./personas";
+import { conObjetosNarrados } from "./objetos-narrados";
+import { AVISO_VOLCADURA, volcaduraSinChoque } from "./volcadura";
 import { grados, kmhConUnidad, metros, rangoKmh } from "./formato";
 
 type Json = Record<string, unknown>;
@@ -391,6 +399,11 @@ export interface EscenaSolver {
   limites: string[];
   /** El punto de impacto en el mapa (lon, lat): el origen de la escena. null sin posiciones de impacto. */
   origen: LonLat | null;
+  /**
+   * Por qué Croquis no calcula una velocidad en este caso (una volcadura sin choque, René 2026-11-28):
+   * la reconstrucción no trae cifras y el 3D muestra cada vehículo donde quedó.
+   */
+  sinCalculo?: string;
   /** La velocidad narrada de cada vehículo del expediente, para decir si las posiciones la contradicen. */
   narradas?: Record<string, VelocidadNarrada>;
   /**
@@ -405,8 +418,12 @@ export function especDeExpediente(e0: Expediente, specId = "caso-nuevo"): Escena
   // La velocidad DECLARADA por el perito (conductor, testigo) nunca entra al solver (René,
   // 2026-11-28): solo se compara con la física. Para el solver es como «No sé»: la típica de la vía.
   // (En el poste, la declarada del Sentra tiraba del ajuste y lo dejaba dentro de un edificio.)
-  const e = sinDeclaradasDelPerito(e0);
-  const limites: string[] = [];
+  // Y el objeto que nombra la narración, donde quedó su vehículo si el perito no lo marcó (René,
+  // 2026-11-28): así el solver calcula ese golpe y el 3D lo dibuja.
+  const { expediente: e, colocados: objetosColocados } = conObjetosNarrados(
+    sinDeclaradasDelPerito(e0),
+  );
+  const limites: string[] = objetosColocados.map((c) => c.texto);
   const impactos = [...(e.impactos ?? [])].sort((a, b) => a.orden - b.orden);
   const primero = impactos.find((i) => i.orden === 1) ?? impactos[0];
   // Los vehículos del primer impacto van primero (A, B…), como los ordena la escena v1.
@@ -1009,6 +1026,7 @@ export function especDeExpediente(e0: Expediente, specId = "caso-nuevo"): Escena
       // Choque intermedio contra un objeto (C1): el objeto va donde el perito lo marcó, y el
       // solver hace que el impacto ocurra ahí, cuando el vehículo lo toca.
       const tipo = OBJETO_INTERMEDIO.find(([rx]) => rx.test(imp.objeto_fijo!))?.[1] ?? "otro";
+      const colocadoPorCroquis = objetosColocados.some((c) => c.orden === imp.orden);
       const pos = local(imp.punto);
       const objetoId = `obj-choque-${imp.orden}`;
       const entorno = spec.entorno as Json & { objetos?: Json[] };
@@ -1026,7 +1044,9 @@ export function especDeExpediente(e0: Expediente, specId = "caso-nuevo"): Escena
         ...MEDIDAS_OBJETO[tipo],
         procedencia: {
           ...DEL_PERITO,
-          nota: "El perito lo marcó en el mapa; sus medidas son las típicas (supuesto).",
+          nota: colocadoPorCroquis
+            ? "Croquis lo puso donde quedó el vehículo (la narración no dice dónde está); sus medidas son las típicas (supuesto)."
+            : "El perito lo marcó en el mapa; sus medidas son las típicas (supuesto).",
         },
       });
       ordenEvento += 1;
@@ -1049,12 +1069,14 @@ export function especDeExpediente(e0: Expediente, specId = "caso-nuevo"): Escena
           orden: previos.length + 1,
           posicion: pos,
           precision_m: PRECISION_CHOQUE_M,
-          nota: "Lugar del choque intermedio que marcó el perito.",
+          nota: colocadoPorCroquis
+            ? "Lugar del choque intermedio donde quedó el vehículo (supuesto de Croquis)."
+            : "Lugar del choque intermedio que marcó el perito.",
           procedencia: { ...DEL_PERITO },
         },
       ];
       limites.push(
-        `El objeto del impacto ${imp.orden} (${imp.objeto_fijo}) va con medidas típicas${atravesado !== null ? " y atravesado al avance del vehículo" : ""}: el perito marcó dónde está, no cómo es (supuesto).`,
+        `El objeto del impacto ${imp.orden} (${imp.objeto_fijo}) va con medidas típicas${atravesado !== null ? " y atravesado al avance del vehículo" : ""}: ${colocadoPorCroquis ? "dónde está es un supuesto de Croquis" : "el perito marcó dónde está"}, no cómo es (supuesto).`,
       );
       continue;
     }
@@ -1242,7 +1264,15 @@ export function especDeExpediente(e0: Expediente, specId = "caso-nuevo"): Escena
   const velocidadesNarradas = Object.fromEntries(
     e0.vehiculos.flatMap((v) => (v.velocidad_narrada ? [[v.id, v.velocidad_narrada]] : [])),
   );
-  return { spec, ids, limites, origen, narradas: velocidadesNarradas, posesDeImpacto };
+  return {
+    spec,
+    ids,
+    limites,
+    origen,
+    narradas: velocidadesNarradas,
+    posesDeImpacto,
+    ...(volcaduraSinChoque(e) ? { sinCalculo: AVISO_VOLCADURA } : {}),
+  };
 }
 
 const CARA_POR_OMISION = "B";
@@ -1466,6 +1496,11 @@ export interface HipotesisReconstruccion {
 }
 
 export interface Reconstruccion extends EscenaSolver {
+  /**
+   * Dónde termina la animación de cada vehículo contra su reposo medido (René, 2026-11-28): el 2D y el
+   * 3D dibujan el reposo punteado y los límites dicen la distancia. Sin el campo, no se midió.
+   */
+  finContraReposo?: FinContraReposo[];
   /** El resultado completo del solver (trayectorias, incertidumbre, inversión, consistencia). */
   resultado: Json;
   /**
@@ -1898,6 +1933,15 @@ export function interpretarResultado(
     elegida: null,
     terreno,
   };
+  // Lo que Croquis no calcula (una volcadura sin choque): sin cifras, y se dice por qué.
+  if (base.sinCalculo)
+    return {
+      ...rec,
+      sinCalculo: base.sinCalculo,
+      velocidades: velocidades.map((v) => ({ ...v, previa: null, impacto: null })),
+      hipotesis: null,
+      limites: [base.sinCalculo, ...limites],
+    };
   // El candado físico (René, 2026-11-24): si la cifra no cuadra con la física o con lo que reproduce
   // el 3D, no se presenta como resultado; se dice qué no cuadra y qué revisar.
   const { noCuadra } = candadoFisico({
@@ -1906,7 +1950,7 @@ export function interpretarResultado(
     ids: base.ids,
     velocidades,
   });
-  if (!noCuadra) return rec;
+  if (!noCuadra) return conFinContraReposo(rec, opciones.relieve);
   return {
     ...rec,
     noCuadra,
@@ -2042,8 +2086,8 @@ function reconstruirUnaVez(
  */
 export function expedienteConTipicas(e: Expediente, r: Reconstruccion): Expediente | null {
   // Lo que no cuadra no trae cifras (el candado las quita): no es que la evidencia no las fije, así
-  // que no se le ponen las típicas de la vía (René, 2026-11-24).
-  if (r.noCuadra) return null;
+  // que no se le ponen las típicas de la vía (René, 2026-11-24). Tampoco lo que no se calcula.
+  if (r.noCuadra || r.sinCalculo) return null;
   const detenidos = new Set(
     (e.versiones ?? [])
       .find((x) => x.tipo === "evidencia")
@@ -2102,6 +2146,24 @@ export const MUESTRAS_DE_REFERENCIA = 12;
 export function notaDeMuestras(r: Pick<Reconstruccion, "resultado">): string {
   const m = muestrasDe(r);
   return m ? `rango del 80 % de ${m.inversion} simulaciones` : "rango del 80 % de las simulaciones";
+}
+
+/**
+ * La reconstrucción con dónde termina la animación de cada vehículo contra su reposo medido y, en los
+ * límites, la distancia («la simulación termina a X m del reposo medido»); más de `REPOSO_LEJOS_M`, con
+ * el aviso de revisar (René, 2026-11-28).
+ */
+function conFinContraReposo(rec: Reconstruccion, relieve: unknown): Reconstruccion {
+  const fines = finContraReposo({ especAnimada: especReconstruida(rec), relieve, ids: rec.ids });
+  if (!fines.length) return rec;
+  const lineas = fines
+    .filter((f) => f.m >= 0.5)
+    .map((f) =>
+      f.m > REPOSO_LEJOS_M
+        ? `${f.vehiculo}: la simulación termina a ${metros(f.m, 1)} del reposo medido, más de un ancho de carril (${metros(REPOSO_LEJOS_M, 0)}): el 2D y el 3D marcan el reposo medido punteado; revisa las posiciones antes de citar la cifra.`
+        : `${f.vehiculo}: la simulación termina a ${metros(f.m, 1)} del reposo medido (el 2D y el 3D lo marcan punteado).`,
+    );
+  return { ...rec, finContraReposo: fines, limites: [...rec.limites, ...lineas] };
 }
 
 /**
@@ -2177,7 +2239,7 @@ export function especReconstruida(r: Reconstruccion): Json {
   // El candado físico (René, 2026-11-24): lo que no cuadra no se anima. El 3D muestra a cada vehículo
   // quieto donde el perito dijo que quedó, sin choque: la animación nunca muestra una velocidad que
   // Croquis no presenta.
-  if (r.noCuadra) {
+  if (r.noCuadra || r.sinCalculo) {
     for (const sv of spec.vehiculos) {
       const fin = (sv.posicion_final ?? null) as Json | null;
       if (fin) sv.posicion_inicial = { ...fin };
