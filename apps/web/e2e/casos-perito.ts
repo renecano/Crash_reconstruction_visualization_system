@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 /** Los 10 choques narrados de la prueba como perito en producción (2026-11-27). */
 export type Objetivo = { lat: number; lon: number; que: string };
 export const CASOS: { clave: string; texto: string; objetivo?: Objetivo }[] = [
@@ -56,3 +59,63 @@ export const CASOS: { clave: string; texto: string; objetivo?: Objetivo }[] = [
       "El hecho ocurrió en la carretera federal 45, tramo Chihuahua–Ciudad Juárez, kilómetro 120, cerca de Villa Ahumada, Chihuahua, en zona desértica, aproximadamente a las 15:00 horas, con viento fuerte y polvo. El vehículo A, un tractocamión Kenworth T680 modelo 2020 con un semirremolque, circulaba de sur a norte a unos 90 km/h. El vehículo B, un Nissan Sentra modelo 2014, circulaba adelante a unos 60 km/h por la poca visibilidad. El vehículo A impactó con su parte frontal la parte posterior del vehículo B. El vehículo B salió del camino por el lado derecho y quedó a 35 metros del punto de impacto; el tractocamión se detuvo 60 metros adelante sobre el acotamiento.",
   },
 ];
+
+/**
+ * Los casos del ensayo de la demo de René (`casos-para-presentar.txt` en la raíz, 2026-11-28): el 1 es
+ * el primer ejemplo de la app (crucero de noche, con su lectura guardada); del 2 al 7, las narraciones
+ * del archivo. Los que ya tienen lectura grabada (2, 3 y 4, `tres-narraciones/`) no llaman a la IA. El
+ * del poste queda fuera de la demo (#411 se revirtió).
+ */
+export interface CasoEnsayo {
+  clave: string;
+  texto: string;
+  ejemplo?: boolean;
+  /** Una lectura grabada de Claude con `salida` (formato de `data/cesvi/grabaciones`). */
+  grabadaSalida?: string;
+  /** Dónde buscar si Croquis dice «márcalo tú» (como lo haría René en vivo); nunca corrige si lo ubica. */
+  buscar?: { lat: number; lon: number };
+  objetivo?: Objetivo;
+  /** La velocidad que el perito dice que fue medida (caso 7: cámara del C5). */
+  medida?: boolean;
+}
+
+export function casosPresentar(raiz: string): CasoEnsayo[] {
+  const txt = readFileSync(join(raiz, "casos-para-presentar.txt"), "utf8");
+  const narr: Record<string, string> = {};
+  for (const m of txt.matchAll(/\n(\d)\) [^\n]+\n-+\n([\s\S]*?)(?=\n-{10,}|$)/g)) {
+    const n = /NARRACIÓN:\n([\s\S]*?)\n\n/.exec(`${m[2]}\n\n`);
+    if (n) narr[m[1]!] = n[1]!.trim();
+  }
+  const g = (f: string) => join(raiz, "data/cesvi/grabaciones/tres-narraciones", f);
+  return [
+    { clave: "presentar-1-crucero", texto: "", ejemplo: true },
+    { clave: "presentar-2-arbol", texto: narr["2"]!, grabadaSalida: g("rene-arbol-curva.json") },
+    { clave: "presentar-3-peaton", texto: narr["3"]!, grabadaSalida: g("rene-peaton-vuelta.json") },
+    {
+      clave: "presentar-4-carambola",
+      texto: narr["4"]!,
+      grabadaSalida: g("rene-carambola-semaforo.json"),
+    },
+    // Raíces (Zinacantepec) y Miguel Alemán (Hermosillo), Nominatim 2026-11-28: solo si pide «márcalo tú».
+    {
+      clave: "presentar-5-camion-moto",
+      texto: narr["5"]!,
+      buscar: { lat: 19.16057, lon: -99.80509 },
+    },
+    {
+      clave: "presentar-6-desierto",
+      texto: narr["6"]!,
+      buscar: { lat: 28.84428, lon: -111.49386 },
+    },
+    {
+      clave: "presentar-7-moto-costado",
+      texto: narr["7"]!,
+      objetivo: {
+        lat: 19.29299,
+        lon: -99.65772,
+        que: "cruce Lerdo de Tejada y Nicolás Bravo (OSM)",
+      },
+      medida: true,
+    },
+  ];
+}

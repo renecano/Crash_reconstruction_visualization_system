@@ -19,9 +19,13 @@ import { contestarPreguntas, irAPaso, mapaFacil, tocarEnMetros } from "./ayuda-r
 const SALIDA = resolve(process.env.CROQUIS_PERITO_SALIDA ?? "test-results/perito-produccion");
 
 /** El lugar real del choque, de OSM, cuando la narración lo da preciso (un cruce o un lugar conocido). */
-import { CASOS, type Objetivo } from "./casos-perito";
+import { CASOS, casosPresentar, type CasoEnsayo, type Objetivo } from "./casos-perito";
 
-test.use({ viewport: { width: 1600, height: 900 } });
+test.use({
+  viewport: { width: 1600, height: 900 },
+  // `CROQUIS_CANAL=chrome` y `--headed`: el Chrome de la máquina con su tarjeta de video, como en la demo.
+  ...(process.env.CROQUIS_CANAL ? { channel: process.env.CROQUIS_CANAL } : {}),
+});
 
 const metros = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => {
   const k = (Math.PI / 180) * 6_371_000;
@@ -73,6 +77,7 @@ async function cerrarComoPerito(
   page: Page,
   objetivo: Objetivo | undefined,
   notas: Record<string, unknown>,
+  buscarSiFalta?: { lat: number; lon: number },
 ) {
   const lista = page.getByTestId("lista-escena");
   await expect(lista).toBeVisible({ timeout: 90_000 });
@@ -81,6 +86,7 @@ async function cerrarComoPerito(
   await page.waitForTimeout(12_000);
   const pasos: string[] = [];
   let choqueRevisado = false;
+  let esperaLugar = 0;
   for (let k = 0; k < 40; k++) {
     if (!choqueRevisado && objetivo) {
       const p = await choqueMarcado(page);
@@ -153,6 +159,70 @@ async function cerrarComoPerito(
         await page.waitForTimeout(1500);
         continue;
       }
+      if (/^¿Dónde fue el (primer )?choque/.test(titulo)) {
+        // El lugar (#388, #410): lo que propone el buscador, como lo haría René en vivo.
+        const ops = page.getByTestId("opcion-lugar");
+        const si = page.getByTestId("lugar-si");
+        const aceptar = page.getByTestId("aceptar-choque");
+        const sinLugar = page.getByTestId("narrado-sin-lugar");
+        if (
+          await ops
+            .first()
+            .isVisible()
+            .catch(() => false)
+        ) {
+          const n = await ops.count();
+          pasos.push(
+            `lugar: pregunta (${n} opciones), elige la primera: ${await ops.first().innerText()}`,
+          );
+          notas.lugar = { tipo: "pregunta", opciones: n };
+          await ops.first().click();
+          await page.waitForTimeout(4000);
+        } else if (await si.isVisible().catch(() => false)) {
+          const enc = (
+            await page
+              .getByTestId("lugar-encontrado")
+              .innerText()
+              .catch(() => "")
+          ).replace(/\s+/g, " ");
+          pasos.push(`lugar: ${enc.slice(0, 200)} → «Sí, aquí fue»`);
+          notas.lugar ??= { tipo: "lo ubica", texto: enc };
+          await si.click();
+          await page.waitForTimeout(2000);
+        } else if (await aceptar.isVisible().catch(() => false)) {
+          pasos.push("lugar: «Sí, fue ahí»");
+          await aceptar.click();
+          await page.waitForTimeout(2000);
+        } else if (await sinLugar.isVisible().catch(() => false)) {
+          const msg = (await sinLugar.innerText()).replace(/\s+/g, " ");
+          pasos.push(`lugar: márcalo tú — ${msg.slice(0, 200)}`);
+          notas.lugar = { tipo: "márcalo tú", texto: msg };
+          const donde = objetivo ?? buscarSiFalta;
+          if (donde) {
+            const buscar = page.getByTestId("escena-buscar");
+            await buscar.fill(`${donde.lat}, ${donde.lon}`);
+            await buscar.press("Enter");
+            await page.waitForTimeout(5000);
+          }
+          const aqui = page.getByTestId("lugar-aqui-fue");
+          if (await aqui.isVisible().catch(() => false)) await aqui.click();
+          else {
+            const mapa = await mapaFacil(page);
+            const caja = (await mapa.boundingBox())!;
+            await mapa.click({ position: { x: caja.width * 0.5, y: caja.height * 0.5 } });
+          }
+          await page.waitForTimeout(3000);
+        } else {
+          // Todavía buscando («Buscando en el mapa el lugar que dice la narración…»).
+          esperaLugar++;
+          if (esperaLugar > 80) {
+            notas.lugar = { tipo: "sin respuesta en 2 min" };
+            break;
+          }
+          await page.waitForTimeout(1500);
+        }
+        continue;
+      }
       pasos.push(`pregunta: ${titulo}`);
       if (titulo.startsWith("¿Por dónde venía")) {
         const propuesta = page.locator('[data-testid^="opcion-flecha-"][data-propuesta="si"]');
@@ -193,9 +263,7 @@ async function cerrarComoPerito(
     pasos.push(id);
     await marcar.click();
     if (id.startsWith("marcar-choque")) {
-      const mapa = await mapaFacil(page);
-      const caja = (await mapa.boundingBox())!;
-      await mapa.click({ position: { x: caja.width * 0.5, y: caja.height * 0.5 } });
+      // «Buscar el lugar»: la pregunta del lugar la contesta la rama de arriba, ya con la respuesta.
     } else if (id.startsWith("marcar-direccion")) {
       const propuesta = page.locator('[data-testid^="opcion-flecha-"][data-propuesta="si"]');
       const hay = await propuesta.count();
@@ -225,6 +293,8 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     (window as unknown as { __croquisVisorUnity?: boolean }).__croquisVisorUnity = true;
     localStorage.setItem("croquis.escena", "nueva");
+    // El 2D de producción es el croquis pericial (la base de las e2e pone la maqueta).
+    localStorage.setItem("croquis.2d", "pericial");
     (window as unknown as { __croquisDiagnostico?: boolean }).__croquisDiagnostico = true;
   });
 });
@@ -238,7 +308,14 @@ const texto = async (page: Page, testid: string) =>
       .catch(() => "")
   ).replace(/\s+/g, " ");
 
-for (const c of CASOS) {
+// `CROQUIS_PERITO_CASOS=presentar`: el ensayo de la demo de René (casos-para-presentar.txt).
+const LISTA: CasoEnsayo[] =
+  process.env.CROQUIS_PERITO_CASOS === "presentar"
+    ? casosPresentar(resolve(__dirname, "../../.."))
+    : CASOS;
+const SOLO_CASOS = process.env.CROQUIS_PERITO_SOLO?.split(",");
+
+for (const c of LISTA.filter((x) => !SOLO_CASOS || SOLO_CASOS.includes(x.clave))) {
   test(`perito en producción: ${c.clave}`, async ({ page }) => {
     test.setTimeout(2_400_000);
     const dir = join(SALIDA, c.clave);
@@ -255,10 +332,19 @@ for (const c of CASOS) {
     const grabada = join(SALIDA, "lecturas", `${c.clave}.json`);
     const puedeLeer = process.env.CROQUIS_PERITO_LEER_CON_IA === "1";
     expect(
-      existsSync(grabada) || puedeLeer,
+      Boolean(c.ejemplo || c.grabadaSalida || existsSync(grabada) || puedeLeer),
       `Sin la lectura grabada de ${c.clave} (${grabada}): no se llama a la IA.`,
     ).toBe(true);
     await page.route("**/api/cesvi/escena", async (r) => {
+      if (c.grabadaSalida) {
+        notas.lectura = "grabada (tres-narraciones)";
+        const g = JSON.parse(readFileSync(c.grabadaSalida, "utf8")) as { salida: unknown };
+        return r.fulfill({ json: { metodo: "claude", salida: g.salida } });
+      }
+      if (c.ejemplo) {
+        notas.lectura = "ejemplo (lectura guardada en la app)";
+        return r.continue();
+      }
       if (existsSync(grabada)) {
         notas.lectura = "grabada";
         return r.fulfill({ json: JSON.parse(readFileSync(grabada, "utf8")) });
@@ -277,12 +363,21 @@ for (const c of CASOS) {
       await page.goto("/cesvi");
       await page.getByTestId("ir-caso-nuevo").click();
       await irAPaso(page, 2);
-      await page.getByTestId("narracion").fill(c.texto);
+      if (c.ejemplo) await page.getByTestId("ejemplo-narracion").click();
+      else await page.getByTestId("narracion").fill(c.texto);
       await page.getByTestId("leer-narracion").click();
       await expect(page.getByTestId("escena")).toContainText("vehículo", { timeout: 240_000 });
+      if (c.medida) {
+        // «¿Cómo lo sabes?» → medida (la cámara del C5), como lo diría René.
+        const medida = page.locator('[data-testid*="medid"]').first();
+        if (await medida.isVisible({ timeout: 5000 }).catch(() => false)) {
+          await medida.click();
+          notas.velocidad_medida = true;
+        } else notas.velocidad_medida = "no preguntó";
+      }
       await contestarPreguntas(page);
       await irAPaso(page, 3);
-      await cerrarComoPerito(page, c.objetivo, notas);
+      await cerrarComoPerito(page, c.objetivo, notas, c.buscar);
       await page.waitForTimeout(3000);
       await foto("1-escena");
       notas.escena = (await texto(page, "lista-escena")).slice(0, 2500);
