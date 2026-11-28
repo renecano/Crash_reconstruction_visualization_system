@@ -354,6 +354,62 @@ export const CODIFICADORES = [
   { aceleracion: "prefer-software", calidad: "media" },
 ] as const;
 
+/**
+ * Cuánto se espera al codificador en cada paso (ms): entregar un cuadro, abrir y cerrar el archivo.
+ * Un cuadro se codifica en milisegundos; si en 30 s no sale, el codificador se atoró (2026-11-28: en la
+ * tanda 13, con la Intel UHD, el video no terminó en 60 min y ningún error llegó a reintentar por
+ * software). Atorado cuenta como fallido: se pasa al siguiente de `CODIFICADORES`.
+ */
+export const TOPE_CODIFICADOR_MS = { cuadro: 30_000, abrir: 15_000, cerrar: 90_000 } as const;
+
+/** El codificador no respondió en su tope: se intenta con el siguiente. */
+export class CodificadorAtorado extends Error {
+  constructor(que: string, ms: number) {
+    super(`El codificador no respondió en ${Math.round(ms / 1000)} s (${que}).`);
+    this.name = "CodificadorAtorado";
+  }
+}
+
+/** La promesa, o `CodificadorAtorado` si no se resuelve en `ms`. */
+export function conTope<T>(p: Promise<T>, ms: number, que: string): Promise<T> {
+  let reloj: ReturnType<typeof setTimeout> | undefined;
+  const tope = new Promise<never>((_, mal) => {
+    reloj = setTimeout(() => mal(new CodificadorAtorado(que, ms)), ms);
+  });
+  return Promise.race([p, tope]).finally(() => clearTimeout(reloj));
+}
+
+/**
+ * Prueba cada configuración del codificador en orden hasta que una dé el video (#364). Un error o un
+ * codificador atorado pasa al siguiente; cancelar o un 3D que no dibuja (`VideoNoDisponible`) no se
+ * arreglan con otro codificador y se propagan. Si fallan todas, `VideoNoDisponible(SIN_VIDEO)`.
+ */
+export async function conCodificadores<C extends { aceleracion: string; calidad: string }, T>(
+  cfgs: readonly C[],
+  pasada: (cfg: C) => Promise<T | null>,
+  fallidas: { codificador: string; ms: number; error: string }[],
+): Promise<T> {
+  let fallo: unknown = null;
+  for (const cfg of cfgs) {
+    const inicio = performance.now();
+    try {
+      const r = await pasada(cfg);
+      if (r !== null) return r;
+    } catch (e) {
+      if (e instanceof VideoNoDisponible || (e instanceof DOMException && e.name === "AbortError"))
+        throw e;
+      fallo = e;
+      fallidas.push({
+        codificador: `${cfg.aceleracion} · ${cfg.calidad}`,
+        ms: Math.round(performance.now() - inicio),
+        error: e instanceof Error ? e.message : String(e),
+      });
+      console.warn(`Video: falló el codificador (${cfg.aceleracion}, ${cfg.calidad})`, e);
+    }
+  }
+  throw new VideoNoDisponible(SIN_VIDEO, { cause: fallo });
+}
+
 /** Cuánto se espera a que llegue un cuadro antes de decir que el 3D no dibuja (ms). */
 export const ESPERA_CUADRO_MS = 10_000;
 
@@ -480,11 +536,15 @@ export async function grabarVideoUnity(o: OpcionesGrabacion): Promise<Blob> {
     cfg: (typeof CODIFICADORES)[number],
   ): Promise<Blob | null> => {
     const bitrate = cfg.calidad === "alta" ? mb.QUALITY_HIGH : mb.QUALITY_MEDIUM;
-    const codec = await mb.getFirstEncodableVideoCodec(["avc"], {
-      width: ANCHO_VIDEO,
-      height: ALTO_VIDEO,
-      bitrate,
-    });
+    const codec = await conTope(
+      mb.getFirstEncodableVideoCodec(["avc"], {
+        width: ANCHO_VIDEO,
+        height: ALTO_VIDEO,
+        bitrate,
+      }),
+      TOPE_CODIFICADOR_MS.abrir,
+      "buscar el códec",
+    );
     if (!codec) return null;
     const output = new mb.Output({
       format: new mb.Mp4OutputFormat({ fastStart: "in-memory" }),
@@ -504,7 +564,7 @@ export async function grabarVideoUnity(o: OpcionesGrabacion): Promise<Blob> {
     });
     const empezo = performance.now();
     const med = { unity: 0, componer: 0, codificar: 0 };
-    await output.start();
+    await conTope(output.start(), TOPE_CODIFICADOR_MS.abrir, "abrir el archivo");
     try {
       for (let i = 0; i < instantes.length; i++) {
         if (o.signal?.aborted) throw new DOMException("Grabación cancelada", "AbortError");
@@ -528,7 +588,11 @@ export async function grabarVideoUnity(o: OpcionesGrabacion): Promise<Blob> {
         );
         const t2 = performance.now();
         med.componer += t2 - t1;
-        await source.add(i / FPS_VIDEO, 1 / FPS_VIDEO);
+        await conTope(
+          source.add(i / FPS_VIDEO, 1 / FPS_VIDEO),
+          TOPE_CODIFICADOR_MS.cuadro,
+          `cuadro ${i + 1} de ${instantes.length}`,
+        );
         med.codificar += performance.now() - t2;
         o.alProgreso?.(i + 1, instantes.length, performance.now() - empezo);
         if (
@@ -544,7 +608,7 @@ export async function grabarVideoUnity(o: OpcionesGrabacion): Promise<Blob> {
         }
       }
       const t3 = performance.now();
-      await output.finalize();
+      await conTope(output.finalize(), TOPE_CODIFICADOR_MS.cerrar, "cerrar el archivo");
       const ms = (x: number) => Math.round(x);
       o.alMedir?.({
         cuadros: instantes.length,
@@ -556,7 +620,8 @@ export async function grabarVideoUnity(o: OpcionesGrabacion): Promise<Blob> {
         fallidas,
       });
     } catch (e) {
-      await output.cancel().catch(() => undefined);
+      // Un codificador atorado también puede atorarse al cancelar: no se espera de más.
+      await conTope(output.cancel(), TOPE_CODIFICADOR_MS.abrir, "cancelar").catch(() => undefined);
       throw e;
     }
     const bytes = output.target.buffer;
@@ -567,29 +632,7 @@ export async function grabarVideoUnity(o: OpcionesGrabacion): Promise<Blob> {
   const l = lectorDeCuadros(o.lienzo);
   const fallidas: NonNullable<MedicionVideo["fallidas"]> = [];
   try {
-    let fallo: unknown = null;
-    for (const cfg of CODIFICADORES) {
-      const inicio = performance.now();
-      try {
-        const video = await pasada(l, cfg);
-        if (video) return video;
-      } catch (e) {
-        // Cancelar o un 3D que no dibuja no se arreglan con otro codificador.
-        if (
-          e instanceof VideoNoDisponible ||
-          (e instanceof DOMException && e.name === "AbortError")
-        )
-          throw e;
-        fallo = e;
-        fallidas.push({
-          codificador: `${cfg.aceleracion} · ${cfg.calidad}`,
-          ms: Math.round(performance.now() - inicio),
-          error: e instanceof Error ? e.message : String(e),
-        });
-        console.warn(`Video: falló el codificador (${cfg.aceleracion}, ${cfg.calidad})`, e);
-      }
-    }
-    throw new VideoNoDisponible(SIN_VIDEO, { cause: fallo });
+    return await conCodificadores(CODIFICADORES, (cfg) => pasada(l, cfg), fallidas);
   } finally {
     await l.cerrar();
   }

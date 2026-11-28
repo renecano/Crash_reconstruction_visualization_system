@@ -1,5 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
+  CodificadorAtorado,
+  conCodificadores,
+  conTope,
+  TOPE_CODIFICADOR_MS,
+  VideoNoDisponible,
   ALTO_VIDEO,
   CODIFICADORES,
   SIN_VIDEO,
@@ -163,6 +168,57 @@ describe("el modo del video según la tarjeta (René, 2026-11-26: medido en la l
     expect(SIN_VIDEO).not.toMatch(/error/i);
     expect(SIN_VIDEO).toContain("vuelve a intentarlo");
   });
+  it("un codificador atorado (no falla, no responde) pasa al de software (tanda 13, 2026-11-28)", async () => {
+    vi.useFakeTimers();
+    try {
+      const fallidas: { codificador: string; ms: number; error: string }[] = [];
+      const usados: string[] = [];
+      const video = conCodificadores(
+        CODIFICADORES,
+        (cfg) => {
+          usados.push(cfg.aceleracion);
+          // El de hardware entrega el primer cuadro y nunca responde: como la Intel UHD.
+          return cfg.aceleracion === "no-preference"
+            ? conTope(
+                new Promise<string>(() => undefined),
+                TOPE_CODIFICADOR_MS.cuadro,
+                "cuadro 1 de 397",
+              )
+            : Promise.resolve("mp4");
+        },
+        fallidas,
+      );
+      await vi.advanceTimersByTimeAsync(TOPE_CODIFICADOR_MS.cuadro);
+      await expect(video).resolves.toBe("mp4");
+      expect(usados).toEqual(["no-preference", "prefer-software"]);
+      expect(fallidas).toHaveLength(1);
+      expect(fallidas[0]!.error).toBe("El codificador no respondió en 30 s (cuadro 1 de 397).");
+      // El tope de cada paso es corto frente a la meta de «Rápido» (2 min): nunca una hora.
+      expect(TOPE_CODIFICADOR_MS.cerrar).toBeLessThanOrEqual(120_000);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("cancelar o un 3D que no dibuja no prueban otro codificador; si todos fallan, el mensaje claro", async () => {
+    const cancelar = new DOMException("Grabación cancelada", "AbortError");
+    await expect(conCodificadores(CODIFICADORES, () => Promise.reject(cancelar), [])).rejects.toBe(
+      cancelar,
+    );
+    const usados: string[] = [];
+    const todos = conCodificadores(
+      CODIFICADORES,
+      (cfg) => {
+        usados.push(cfg.aceleracion);
+        return Promise.reject(new CodificadorAtorado("cerrar el archivo", 90_000));
+      },
+      [],
+    );
+    await expect(todos).rejects.toBeInstanceOf(VideoNoDisponible);
+    await expect(todos).rejects.toThrow(SIN_VIDEO);
+    expect(usados).toHaveLength(CODIFICADORES.length);
+  });
+
   it("«Desde el inicio» acelera el trayecto lejano para que el video dure ~1 min (René, 2026-11-27)", () => {
     // El crucero con 3.8 km previos: ~700 s de trayecto, la reconstrucción desde −3 s hasta 4 s.
     const inicio = -703;
