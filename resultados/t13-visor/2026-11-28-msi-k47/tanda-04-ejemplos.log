@@ -1,7 +1,7 @@
 # Paso: ejemplos
 # Comando: powershell -NoProfile -ExecutionPolicy Bypass -File tools/demo-local/demo-local.ps1 -Despues ejemplos -Salida eval/results/t13/ejemplos.json -Capturas docs/cesvi/ronda-4/evidencia/t13-ejemplos -Casos eval/results/t13/ejemplos-casos
 # Carpeta: C:\Users\MrKan\Documents\Proyecto Cesvi\Croquis
-# Inicio: 2026-11-28 15:38:18
+# Inicio: 2026-11-28 15:49:42
 
 
 == 1. Herramientas
@@ -12,7 +12,7 @@ Hay internet.
 Scope: all 10 workspace projects
 ✓ Lockfile passes supply-chain policies (verified 2d ago)
 Lockfile is up to date, resolution step is skipped
-Done in 74ms using pnpm v12.11.2
+Done in 83ms using pnpm v12.11.2
 
 == 3. El visor de Unity, desde esta computadora
 Visor a288a754f3f2df4e servido desde el sitio: C:\Users\MrKan\Documents\Proyecto Cesvi\Croquis\apps\web\public\visor-unity\local
@@ -33,4 +33,4 @@ Running 1 test using 1 worker
   1 passed (2.1m)
 Tarjeta que usó Chrome: C:\Users\MrKan\Documents\Proyecto Cesvi\Croquis\eval\results\t13\ejemplos.json.gpu.json
 
-# Fin: 2026-11-28 15:40:29 · ok · 2.2 min
+# Fin: 2026-11-28 15:51:52 · ok · 2.2 min

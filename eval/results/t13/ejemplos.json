@@ -2,7 +2,7 @@
   "descripcion": "Las cinco narraciones de ejemplo de punta a punta (ronda 2, C): la lectura guardada, la escena colocada como dice la narración (receta en el script), la reconstrucción, y el dictamen. Lo que dice la pantalla, sin interpretar. Chromium a 1440×900.",
   "script": "apps/web/e2e/ejemplos-ronda2.spec.ts",
   "sitio": "http://localhost:3000",
-  "fecha": "2026-11-28T21:40:25.988Z",
+  "fecha": "2026-11-28T21:51:51.085Z",
   "con_unity": true,
   "llamadas_a_claude": 0,
   "errores_de_pagina": [],
@@ -43,7 +43,7 @@
       "leido": "San Luis de la Paz, Guanajuato·Tramo Querétaro–San Luis Potosí·2 vehículos · 1 impacto",
       "lectura_guardada": true,
       "colocada": true,
-      "segundos_reconstruir": 2.4,
+      "segundos_reconstruir": 2.9,
       "cifra": "53",
       "de_quien": "A · Nissan NP300",
       "rango": "rango 44–53",
@@ -60,7 +60,7 @@
       ],
       "terreno": null,
       "analisis": [
-        "Acto 5 de 6 · Análisis · 1 de 2: Los dañosDañosA · Nissan NP300B · Volkswagen VentoA · cara frontalmedidas del reporte · perfil C1–C6C118 cmC224 cmC329 cmC431 cmC527 cmC620 cmCalculando la energía y el Δv…Daños narrados: frontal.Deformación medida: frente; C1–C6 18 · 24 · 29 · 31 · 27 · 20 cm; L 1.52 m.B · cara posteriormedidas del reporte · perfil C1–C6C122 cmC230 cmC336 cmC438 cmC533 cmC625 cmCalculando la energía y el Δv…Daños narrados: posterior.Deformación medida: parte trasera; C1–C6 22 · 30 · 36 · 38 · 33 · 25 cm; L 1.45 m.Supuestoscada uno varía dentro de su rangoClase de ApickupPor quéEl relato dice «NP300»: por el modelo: se vende con esa carrocería.La clase da las medidas, la masa",
+        "Acto 5 de 6 · Análisis · 1 de 2: Los dañosDañosA · Nissan NP300B · Volkswagen VentoA · cara frontalmedidas del reporte · perfil C1–C6C118 cmC224 cmC329 cmC431 cmC527 cmC620 cm14.3kJenergía de deformación24.5km/hcambio de velocidad (Δv)Reconstrucción física de Croquis, con las velocidades reconstruidas; perfil estimado 4 · 5 · 6 · 6 · 5 · 4 cm (rigidez típica de la clase (NHTSA)); no es la medida del reporte.Medido, C1–C618 · 24 · 29 · 31 · 27 · 20 cmCalculado, C1–C64 · 5 · 6 · 6 · 5 · 4 cmEnergía de lo medido101.7 kJLo más que disipa el choque75.5 kJ, a las velocidades reconstruidasLa deformación medida, con la rigidez usada, equivale a 102 kJ; un choque a estas velocidades puede disipar a l",
         "Acto 5 de 6 · Análisis · 2 de 2: Los númerosLos númerosReconstrucción física de Croquis (inversión con las trayectorias, el impulso del choque y la evidencia del perito). velocidad previa: la que traía antes de frenar o del primer contacto; al contacto: la que traía en el instante del impacto.VehículoVelocidad previa (km/h)Al contacto en las simulaciones, p10–p50–p90 (km/h)V153 (44–53)44–51–53V20 (0–14)0–2–14Verificación con el método de CESVIMétodo de CESVI: energía de deformación (McHenry) y velocidad equivalente de barrera (EBS), con las medidas del reporte. No es la misma velocidad que la de la reconstrucción física de croquis.V1Energía de deformación (McHenry, 6 medidas)E = L/5 · [ A/2 "
       ],
       "unity": "listo",
@@ -92,7 +92,7 @@
       ],
       "terreno": null,
       "analisis": [
-        "Acto 5 de 6 · Análisis · 1 de 2: Los dañosDañosA · Ford RangerB · Toyota CorollaC · Chevrolet AveoA · cara frontalel reporte no trae medidas de la deformación3.2kJenergía de deformación9.7km/hcambio de velocidad (Δv)Sin deformación permanente: en el choque absorbe 3.6 kJ y esta zona no se deforma con menos de 6 kJ (umbral de CRASH3, A²/2B en 1.9 m de ancho, con la rigidez típica de la clase (NHTSA)). Es un roce: deja rayones o pintura desprendida, sin aplastamiento que CRASH3 pueda medir.Reconstrucción física de Croquis, con las velocidades reconstruidas; perfil estimado 0 cm en todo el ancho (rigidez típica de la clase (NHTSA)).Rigidez: Mediana de pruebas frontales a 0° contra barrera rígid",
+        "Acto 5 de 6 · Análisis · 1 de 2: Los dañosDañosA · Ford RangerB · Toyota CorollaC · Chevrolet AveoA · cara frontalel reporte no trae medidas de la deformación3.0kJenergía de deformación9.1km/hcambio de velocidad (Δv)Sin deformación permanente: en el choque absorbe 3.6 kJ y esta zona no se deforma con menos de 6 kJ (umbral de CRASH3, A²/2B en 1.9 m de ancho, con la rigidez típica de la clase (NHTSA)). Es un roce: deja rayones o pintura desprendida, sin aplastamiento que CRASH3 pueda medir.Reconstrucción física de Croquis, con las velocidades reconstruidas; perfil estimado 0 cm en todo el ancho (rigidez típica de la clase (NHTSA)).Rigidez: Mediana de pruebas frontales a 0° contra barrera rígid",
         "Acto 5 de 6 · Análisis · 2 de 2: Los númerosLos númerosReconstrucción física de Croquis (inversión con las trayectorias, el impulso del choque y la evidencia del perito). velocidad previa: la que traía antes de frenar o del primer contacto; al contacto: la que traía en el instante del impacto.VehículoVelocidad previa (km/h)Al contacto en las simulaciones, p10–p50–p90 (km/h)V124 (20–32)20–26–32V20 km/h (detenido, lo dice la narración)0–0–0V30 km/h (detenido, lo dice la narración)0–0–0Verificación con el método de CESVIMétodo de CESVI: energía de deformación (McHenry) y velocidad equivalente de barrera (EBS), con las medidas del reporte. No es la misma velocidad que la de la reconstrucción fís"
       ],
       "unity": "listo",
