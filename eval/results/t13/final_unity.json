@@ -1,0 +1,55 @@
+{
+  "fecha": "2026-11-28T21:44:32.992Z",
+  "filas": [
+    {
+      "prueba": "ysi",
+      "segundos_reconstruir": 1.876,
+      "kmh": 60,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Laptop GPU (0x00002820) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    {
+      "prueba": "danos-entorno-satelite",
+      "segundos_reconstruir": 2.408,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Laptop GPU (0x00002820) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    {
+      "prueba": "presentar",
+      "segundos_reconstruir": 2.906,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Laptop GPU (0x00002820) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    {
+      "prueba": "arida-sonora",
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Laptop GPU (0x00002820) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    {
+      "prueba": "motociclista-caso5",
+      "pasos": [
+        "marcar-choque-1",
+        "confirmar-direccion-V1",
+        "confirmar-direccion-V2",
+        "marcar-final-V1",
+        "  reposo narrado: true",
+        "marcar-final-V2",
+        "  reposo narrado: true"
+      ],
+      "cifra": "Repetir Velocidad antes del impacto 39 km/h A · International 4300 rango lineal 52–53 Reconstrucción física de Croquis · mejor ajuste B · Italika FT150: la simulación termina a 12.4 m del reposo medido, más de un ancho de carril; el 2D y el 3D marcan el reposo medido punteado. Revisa las posiciones antes de citar la cifra. Por la proyección del motociclista a 12 m: 35–58 km/h al contacto (fórmula de Searle, SAE 831622 y 930659; fricción del cuerpo en asfalto 0.55–0.75, Searle 1983; factor de proyección 0.8–1 y salida desde 1 m, supuestos). Es una estimación aparte, para contrastar: no cambia l",
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Laptop GPU (0x00002820) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    {
+      "prueba": "motociclista-caso7",
+      "lugar": "Croquis encontró: Cruce de Lerdo de Tejada con Nicolás Bravo, C.P. 50000, Toluca · el cruce de las dos calles en OpenStreetMap · revisa que sea. El cruce de Lerdo de Tejada y Nicolás Bravo más cercano al centro de Toluca (a 100 m), como dice la narración. Hay otros 3 más lejos (el siguiente, a 1.7 km): si no es este, márcalo. Sí, aquí fue Moverlo",
+      "pasos": [
+        "marcar-choque-1",
+        "confirmar-choque-1",
+        "confirmar-direccion-V1",
+        "confirmar-direccion-V2",
+        "marcar-final-V1",
+        "  reposo narrado: true",
+        "marcar-final-V2",
+        "  reposo narrado: true"
+      ],
+      "cifra": "Repetir Velocidad antes del impacto 34 km/h B · Honda CB190R rango 43–51 Reconstrucción física de Croquis · mejor ajuste 30 35 40 45 km/h Cada punto es una de las 28 simulaciones, al contacto: el mismo choque con lo incierto dentro de su rango. El corchete marca donde cae el 80 %. mejor ajuste. Los percentiles de las simulaciones A · Nissan Versa 17 km/h Lo fijan 6 evidencias",
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Laptop GPU (0x00002820) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    }
+  ]
+}
