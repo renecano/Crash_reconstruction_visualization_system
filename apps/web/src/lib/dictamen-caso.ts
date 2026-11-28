@@ -15,6 +15,7 @@
  * conclusión la escribe el perito. Sin validación, el documento es un borrador.
  */
 import { HUELLA_PARA_QUE, huellaLetraChica } from "./huella-documento";
+import { contrasteSearle } from "@croquis/cesvi";
 import {
   MEDIO_EN_PALABRAS,
   formato as F,
@@ -134,6 +135,20 @@ const titulo = (t: string): Content => ({
   margin: [0, 14, 0, 6],
 });
 const subtitulo = (t: string): Content => ({ text: t, bold: true, margin: [0, 8, 0, 4] });
+
+/**
+ * La proyección del motociclista (Searle), como estimación aparte para contrastar (René, 2026-11-28):
+ * no cambia la cifra principal; si no cuadra con la reconstrucción, se dice.
+ */
+function proyeccionDelMotociclista(d: DatosDictamenCaso): Content[] {
+  const s = contrasteSearle(d.expediente, d.reconstruccion.velocidades, d.narracion);
+  if (!s) return [];
+  return [
+    subtitulo("Estimación aparte: la proyección del motociclista"),
+    parrafo(s.texto),
+    ...(s.aviso ? [parrafo(s.aviso)] : []),
+  ];
+}
 const parrafo = (t: string): Content => ({ text: t, margin: [0, 0, 0, 6] });
 const nota = (t: string): Content => ({
   text: t,
@@ -378,6 +393,7 @@ function secciones(d: DatosDictamenCaso) {
       : []),
     ...hipotesis(d),
     ...contraReporte(d),
+    ...proyeccionDelMotociclista(d),
     ...(r.impactos.length > 1
       ? [
           parrafo(

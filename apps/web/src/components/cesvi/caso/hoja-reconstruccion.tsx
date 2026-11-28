@@ -10,6 +10,7 @@ import {
   evidenciaEnPalabras,
   mejorFueraDelRango,
   REPOSO_LEJOS_M,
+  type ContrasteSearle,
   type Reconstruccion,
   sinCifraEnTexto,
 } from "@croquis/cesvi";
@@ -33,8 +34,11 @@ export function CifraReconstruccion({
   nombres,
   decisiones,
   onRepetir,
+  searle = null,
 }: {
   r: Reconstruccion;
+  /** La proyección del motociclista (Searle), aparte, para contrastar (René, 2026-11-28). */
+  searle?: ContrasteSearle | null;
   /** Cómo se llama cada vehículo en pantalla («B · Tacoma»), por su id. */
   nombres: Record<string, string>;
   /** Lo que Croquis decidió porque el perito no lo sabía («por dónde venía B · Tacoma»). */
@@ -197,6 +201,16 @@ export function CifraReconstruccion({
               punteado. Revisa las posiciones antes de citar la cifra.
             </p>
           ))}
+          {searle ? (
+            <div className="flex flex-col gap-1" data-testid="searle-motociclista">
+              <p className="t-nota">{searle.texto}</p>
+              {searle.aviso ? (
+                <p className="t-nota text-senal-texto" role="note" data-testid="searle-no-cuadra">
+                  {searle.aviso}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
           {sobreElLimite.map((c) => (
             <p
               key={c}
@@ -269,6 +283,15 @@ export function CifraReconstruccion({
             </div>
           </details>
         </>
+      ) : r.sinCalculo ? (
+        // Lo que Croquis todavía no calcula (una volcadura sin choque, René 2026-11-28): sin cifra, y
+        // el croquis y el dictamen siguen.
+        <div className="flex flex-col gap-2" data-testid="sin-calculo">
+          <p className="t-cuerpo font-semibold">{r.sinCalculo}</p>
+          <p className="t-nota">
+            El croquis y el 3D muestran el vehículo donde quedó, sin animar el hecho.
+          </p>
+        </div>
       ) : r.noCuadra ? (
         // El candado físico (René, 2026-11-24): la cifra no se presenta; se dice qué no cuadra y qué
         // revisar. El 3D deja a los vehículos donde quedaron, sin animar el choque.
