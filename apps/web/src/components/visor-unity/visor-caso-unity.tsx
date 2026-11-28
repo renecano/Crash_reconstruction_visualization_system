@@ -10,14 +10,15 @@
  * prueba pida Unity con `window.__croquisVisorUnity = true`: así CI no baja el build de 70 MB en
  * cada flujo, y la e2e de U6 usa un Unity de mentira (`e2e/unity-falso.js`).
  */
-import type { Expediente } from "@croquis/cesvi";
-import type { HerramientaEdicion, MensajesDeUnity } from "@croquis/scene-schema";
+import { especEnReposoMedido, type Expediente } from "@croquis/cesvi";
+import type { EscenaSpec, HerramientaEdicion, MensajesDeUnity } from "@croquis/scene-schema";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { especDel3d, NotasDel3d, Visor3dCaso } from "@/components/cesvi/caso/reconstruccion";
 import { paisajeDelClima, paisajeDelMapa } from "@croquis/croquis-2d";
 import { RADIO_CALLES_M } from "@/lib/calles-del-mapa";
 import { downloadBytes } from "@/lib/download";
+import { reconstruirEnNavegador } from "@/lib/reconstruct-client";
 import { impactosAColocar } from "@/lib/pasos-caso";
 import { nombreVehiculo } from "@/lib/escena-facil";
 import { camarasDelCaso, camaraUnity } from "@/lib/visor-unity/camaras";
@@ -78,6 +79,30 @@ export function VisorCasoUnity({
   );
   const ligero = sp.get("visor") === "ligero" || (automatizado && sp.get("visor") !== "unity");
   const escena = useMemo(() => especDel3d(r, calles, objetos), [r, calles, objetos]);
+  // El reposo medido, translúcido, donde la animación no termina en él (René, 2026-11-28); va como
+  // fantasma mientras no se vea una versión de «¿Y si…?». Se calcula en el worker del solver.
+  const [versionReposo, setVersionReposo] = useState<VersionUnity | null>(null);
+  const conReposoLejos = (r.finContraReposo ?? []).some((f) => f.m >= 0.5);
+  useEffect(() => {
+    if (!conReposoLejos) return undefined;
+    let vivo = true;
+    reconstruirEnNavegador(
+      especEnReposoMedido(escena as unknown as Record<string, unknown>) as unknown as EscenaSpec,
+    )
+      .then((resultado) => {
+        if (vivo)
+          setVersionReposo({
+            clave: "reposo-medido",
+            etiqueta: "Reposo medido",
+            escena: null,
+            resultado,
+          });
+      })
+      .catch(() => undefined);
+    return () => {
+      vivo = false;
+    };
+  }, [conReposoLejos, escena]);
   // El paisaje del lugar con la cobertura del suelo de OSM, en el radio de los objetos (contrato #335);
   // sin ella, con el clima del lugar (Köppen-Geiger, solo México).
   const paisaje = useMemo(
@@ -226,7 +251,7 @@ export function VisorCasoUnity({
       >
         <VisorUnity
           escena={escena}
-          version={presentar ? null : version}
+          version={presentar ? null : (version ?? (conReposoLejos ? versionReposo : null))}
           piso={pisoReal.piso}
           relieve={r.relieve ?? null}
           paisaje={paisaje}
