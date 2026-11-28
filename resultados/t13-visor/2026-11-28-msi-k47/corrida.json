@@ -8,7 +8,7 @@
     "commit":  "2e51a9dbd7058cb69b898aa0556aeaa7237d97e8",
     "rama_del_repositorio":  "release/t13",
     "archivos_con_cambios":  0,
-    "duracion_min":  0.1,
+    "duracion_min":  0.2,
     "equipo":  {
                    "tarjetas_de_video":  [
                                              "Intel(R) UHD Graphics",
@@ -52,6 +52,15 @@
                       "codigo":  0,
                       "disco_libre_gb_antes":  796.4,
                       "disco_libre_gb_despues":  796.4
+                  },
+                  {
+                      "grupo":  "tanda",
+                      "paso":  "visor",
+                      "estado":  "ok",
+                      "minutos":  0.1,
+                      "codigo":  0,
+                      "disco_libre_gb_antes":  796.4,
+                      "disco_libre_gb_despues":  796.3
                   }
               ]
 }
