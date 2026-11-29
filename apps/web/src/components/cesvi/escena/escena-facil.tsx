@@ -52,6 +52,7 @@ import {
   volcaduraSinChoque,
 } from "@croquis/cesvi";
 import { overpassDeTeselas, type OverpassResponse } from "@croquis/croquis-2d";
+import { deVueltaEnLaOrilla } from "@/lib/objeto-orilla";
 import { RADIO_CALLES_M } from "@/lib/calles-del-mapa";
 import { useSearchParams } from "next/navigation";
 import { HerramientasEscena, ListaEscena } from "./lista-escena";
@@ -240,6 +241,7 @@ export function EscenaFacil({
   posicionesNarradas,
   calles: callesOverpass,
   callesFallaron: overpassFallo,
+  callesPorLlegar = false,
   onCallesDelMapa,
   lugar,
   descripcionLugar = null,
@@ -274,6 +276,12 @@ export function EscenaFacil({
   onCallesDelMapa?: (r: OverpassResponse) => void;
   /** No llegaron las calles del mapa (sin red o el servicio no respondió). */
   callesFallaron: boolean;
+  /**
+   * Las calles de Overpass de este lugar todavía no llegan (ni fallaron). La escena no se propone
+   * con las de las teselas mientras tanto (René, 2026-11-29): con la misma narración, el árbol del
+   * caso 2 quedaba en la orilla o sobre los carriles según qué calles llegaban primero.
+   */
+  callesPorLlegar?: boolean;
   lugar: Punto | null;
   /** Cómo describe el lugar el caso («crucero de la calle Azucena esquina con Av. Reforma…»). */
   descripcionLugar?: string | null;
@@ -794,7 +802,10 @@ export function EscenaFacil({
         sp.get("desde") !== "cero") ||
       !lugarPropuesta ||
       // El lugar encontrado no coincide claramente con la narración: primero, «¿Dónde fue?».
-      dudaLugar
+      dudaLugar ||
+      // Siempre con las mismas calles: las de Overpass en cuanto lleguen; las de las teselas solo si
+      // Overpass falla (el cliente corta a los `ESPERA_CALLES_MS`).
+      callesPorLlegar
     )
       return undefined;
     // Con las calles (de las teselas o de Overpass) en cuanto lleguen; sin ellas, a los 10 s.
@@ -828,12 +839,24 @@ export function EscenaFacil({
     );
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- se arma una vez, al tener calles
-  }, [nuevo, escenaPropuesta, callesMapa, lugarPropuesta, dudaLugar]);
+  }, [nuevo, escenaPropuesta, callesMapa, lugarPropuesta, dudaLugar, callesPorLlegar]);
+
+  // Si las calles cambian después de proponer (Overpass en un reintento, después de las teselas), el
+  // objeto que Croquis puso en la orilla vuelve a la orilla de las calles nuevas: nunca sobre un
+  // carril (René, 2026-11-29). Lo que movió el perito no se toca.
+  useEffect(() => {
+    if (!callesMapa.length) return;
+    const otra = deVueltaEnLaOrilla(estado.expediente, callesMapa, narracion);
+    if (otra !== estado.expediente) onEstado({ ...estado, expediente: otra });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo cuando cambian las calles
+  }, [callesMapa]);
 
   // Lo que Croquis propone para el primer choque.
+  // Con las calles de Overpass, no con las de las teselas mientras llegan (René, 2026-11-29): el mismo
+  // choque siempre.
   const propuesta = useMemo(
-    () => proponerChoque(callesMapa, narracion, lugarBase),
-    [callesMapa, narracion, lugarBase],
+    () => (callesPorLlegar ? null : proponerChoque(callesMapa, narracion, lugarBase)),
+    [callesMapa, narracion, lugarBase, callesPorLlegar],
   );
   const puntoChoque = (orden: number): Punto | null => {
     if (estado.puntos[orden]) return estado.puntos[orden]!;
@@ -2208,6 +2231,10 @@ export function EscenaFacil({
         {buscandoNarrado && !conPropuesta ? (
           <p className="t-nota" role="status" data-testid="buscando-narrado">
             Buscando en el mapa el lugar que dice la narración…
+          </p>
+        ) : callesPorLlegar && !conPropuesta ? (
+          <p className="t-nota" role="status" data-testid="calles-por-llegar">
+            Leyendo las calles del lugar en OpenStreetMap (hasta un minuto)…
           </p>
         ) : null}
         {busquedaNarrada && !dudaLugar && !buscandoNarrado && !estado.puntos[1] && !lugar ? (
