@@ -1,0 +1,200 @@
+{
+  "tanda": "t14-visor",
+  "commit": null,
+  "fecha": "2026-11-29T02:38:31.651Z",
+  "tolerancia_kmh": 1,
+  "ejemplos": [
+    {
+      "ejemplo": "crucero-noche",
+      "cifra": "ejemplos.crucero",
+      "navegador": "20 (1–27)",
+      "indice": "20 km/h (1–27)",
+      "tabla": "20 (1–27)",
+      "contra_indice": {
+        "estado": "igual",
+        "diferencias": []
+      },
+      "contra_tabla": {
+        "estado": "igual",
+        "diferencias": []
+      },
+      "coincide": true
+    },
+    {
+      "ejemplo": "alcance-deformacion",
+      "cifra": "ejemplos.alcance",
+      "navegador": "53 (44–53)",
+      "indice": "53 km/h (44–53)",
+      "tabla": "53 (44–53)",
+      "contra_indice": {
+        "estado": "igual",
+        "diferencias": []
+      },
+      "contra_tabla": {
+        "estado": "igual",
+        "diferencias": []
+      },
+      "coincide": true
+    },
+    {
+      "ejemplo": "carambola-lluvia",
+      "cifra": "ejemplos.carambola",
+      "navegador": "24 (20–32)",
+      "indice": "24 km/h (20–32)",
+      "tabla": "24 (20–32)",
+      "contra_indice": {
+        "estado": "igual",
+        "diferencias": []
+      },
+      "contra_tabla": {
+        "estado": "igual",
+        "diferencias": []
+      },
+      "coincide": true
+    },
+    {
+      "ejemplo": "reversa-pendiente",
+      "cifra": "ejemplos.reversa",
+      "navegador": "20 (17–26)",
+      "indice": "20 km/h (17–26)",
+      "tabla": "20 (17–26)",
+      "contra_indice": {
+        "estado": "igual",
+        "diferencias": []
+      },
+      "contra_tabla": {
+        "estado": "igual",
+        "diferencias": []
+      },
+      "coincide": true
+    },
+    {
+      "ejemplo": "poste-terraceria",
+      "cifra": "ejemplos.poste",
+      "navegador": "50 (47–52)",
+      "indice": "50 km/h (47–52)",
+      "tabla": "53 (48–59)",
+      "contra_indice": {
+        "estado": "igual",
+        "diferencias": []
+      },
+      "contra_tabla": {
+        "estado": "distinta",
+        "diferencias": [
+          {
+            "que": "cifra",
+            "km_h": -3,
+            "porcentaje": "-5.7 %"
+          },
+          {
+            "que": "p10",
+            "km_h": -1,
+            "porcentaje": "-2.1 %"
+          },
+          {
+            "que": "p90",
+            "km_h": -7,
+            "porcentaje": "-11.9 %"
+          }
+        ]
+      },
+      "coincide": true
+    }
+  ],
+  "axa": {
+    "indice": "57 km/h (55–79)",
+    "navegador": "57 (55–79)",
+    "estado": "igual",
+    "diferencias": []
+  },
+  "tres": null,
+  "capturas": {
+    "pruebas": [
+      "ysi",
+      "danos-entorno-satelite",
+      "presentar",
+      "arida-sonora",
+      "motociclista-caso5",
+      "motociclista-caso7"
+    ],
+    "fotos": 18
+  },
+  "arranque": [],
+  "otras": [],
+  "gpu": [
+    {
+      "paso": "ejemplos",
+      "dibujo_en": "NVIDIA GeForce RTX 4070 Laptop GPU",
+      "tarjetas": [
+        {
+          "tarjeta": "NVIDIA GeForce RTX 4070 Laptop GPU",
+          "luid": "0x00000000_0x00015c40",
+          "uso_3d_medio": 6.4,
+          "uso_3d_maximo": 38.3
+        },
+        {
+          "tarjeta": "Intel(R) UHD Graphics",
+          "luid": "0x00000000_0x00015839",
+          "uso_3d_medio": 0,
+          "uso_3d_maximo": 0
+        }
+      ]
+    },
+    {
+      "paso": "final-unity",
+      "dibujo_en": "NVIDIA GeForce RTX 4070 Laptop GPU",
+      "tarjetas": [
+        {
+          "tarjeta": "NVIDIA GeForce RTX 4070 Laptop GPU",
+          "luid": "0x00000000_0x00015c40",
+          "uso_3d_medio": 5,
+          "uso_3d_maximo": 19.8
+        },
+        {
+          "tarjeta": "Intel(R) UHD Graphics",
+          "luid": "0x00000000_0x00015839",
+          "uso_3d_medio": 0,
+          "uso_3d_maximo": 0
+        }
+      ]
+    },
+    {
+      "paso": "video-integrada",
+      "dibujo_en": "Intel(R) UHD Graphics",
+      "tarjetas": [
+        {
+          "tarjeta": "Intel(R) UHD Graphics",
+          "luid": "0x00000000_0x00015839",
+          "uso_3d_medio": 72.9,
+          "uso_3d_maximo": 97.5
+        },
+        {
+          "tarjeta": "NVIDIA GeForce RTX 4070 Laptop GPU",
+          "luid": "0x00000000_0x00015c40",
+          "uso_3d_medio": 0,
+          "uso_3d_maximo": 0.1
+        }
+      ]
+    },
+    {
+      "paso": "ensayo",
+      "dibujo_en": "Intel(R) UHD Graphics",
+      "tarjetas": [
+        {
+          "tarjeta": "Intel(R) UHD Graphics",
+          "luid": "0x00000000_0x00015839",
+          "uso_3d_medio": 8.7,
+          "uso_3d_maximo": 16.4
+        },
+        {
+          "tarjeta": "NVIDIA GeForce RTX 4070 Laptop GPU",
+          "luid": "0x00000000_0x00015c40",
+          "uso_3d_medio": 4.9,
+          "uso_3d_maximo": 25.5
+        }
+      ]
+    }
+  ],
+  "pendientes": [],
+  "coincide": true
+}

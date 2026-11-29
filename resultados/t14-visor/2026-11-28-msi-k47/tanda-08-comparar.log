@@ -1,0 +1,18 @@
+# Paso: comparar
+# Comando: node eval/tanda_comparar.mjs --tanda t14-visor
+# Carpeta: C:\Users\MrKan\Documents\Proyecto Cesvi\Croquis
+# Inicio: 2026-11-28 20:38:31
+
+✓ crucero-noche: navegador 20 (1–27) · índice 20 km/h (1–27) (igual) · tabla 20 (1–27) (igual)
+✓ alcance-deformacion: navegador 53 (44–53) · índice 53 km/h (44–53) (igual) · tabla 53 (44–53) (igual)
+✓ carambola-lluvia: navegador 24 (20–32) · índice 24 km/h (20–32) (igual) · tabla 24 (20–32) (igual)
+✓ reversa-pendiente: navegador 20 (17–26) · índice 20 km/h (17–26) (igual) · tabla 20 (17–26) (igual)
+✓ poste-terraceria: navegador 50 (47–52) · índice 50 km/h (47–52) (igual) · tabla 53 (48–59) (distinta)
+✓ AXA: 57 (55–79) · índice 57 km/h (55–79)
+  GPU en ejemplos: NVIDIA GeForce RTX 4070 Laptop GPU
+  GPU en final-unity: NVIDIA GeForce RTX 4070 Laptop GPU
+  GPU en video-integrada: Intel(R) UHD Graphics
+  GPU en ensayo: Intel(R) UHD Graphics
+Todo coincide con lo publicado.
+
+# Fin: 2026-11-28 20:38:31 · ok · 0 min
