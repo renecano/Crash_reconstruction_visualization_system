@@ -8,6 +8,7 @@ import {
   pasoDelEje,
   pxPorMarca,
   protagonista,
+  sinFijar,
   posEnHistograma,
   rangoDeVelocidad,
   sinDispersion,
@@ -144,5 +145,27 @@ describe("la reconstrucción (Laboratorio §8)", () => {
     expect(textoBarra({ desde: 34, n: 1, enRango: true })).toBe(
       "34–35 km/h: 1 simulación, dentro del rango del 80 %",
     );
+  });
+});
+
+describe("la cifra principal: el vehículo que la reconstrucción fija (René, 2026-11-29)", () => {
+  const vel = (vehiculo: string, mejor: number, p10: number, p90: number) => ({
+    vehiculo,
+    previa: { mejor, p10, p50: (p10 + p90) / 2, p90, muestras: 32 },
+  });
+  const r = (...vs: ReturnType<typeof vel>[]) =>
+    ({ velocidades: vs, evidencia: [], ids: {}, limites: [] }) as unknown as Reconstruccion;
+
+  it("caso 5: la moto, 28–122, no fija su velocidad; manda el camión, 51–57", () => {
+    const moto = vel("V2", 86, 28, 122);
+    expect(sinFijar(moto as never)).toBe(true);
+    expect(protagonista(r(vel("V1", 56, 51, 57), moto))!.vehiculo).toBe("V1");
+    // Con cualquier mejor ajuste de la moto (32 en una máquina, 86 en otra): el mismo.
+    expect(protagonista(r(vel("V1", 56, 51, 57), vel("V2", 32, 28, 122)))!.vehiculo).toBe("V1");
+  });
+
+  it("como hoy cuando ninguno está bien fijado (el crucero) o el más rápido sí lo está (AXA)", () => {
+    expect(protagonista(r(vel("V1", 20, 1, 27), vel("V2", 12, 4, 17)))!.vehiculo).toBe("V1");
+    expect(protagonista(r(vel("V2", 57, 55, 79), vel("V1", 15, 0, 22)))!.vehiculo).toBe("V2");
   });
 });
