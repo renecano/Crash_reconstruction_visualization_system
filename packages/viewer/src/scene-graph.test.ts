@@ -114,7 +114,8 @@ describe("grafo de escena", () => {
         sg.update(-1);
         const mp = sampleVehicle(moto?.trayectoria ?? r.vehiculos[0]!.trayectoria, -1);
         const w = fromThree([n.group.position.x, n.group.position.y, n.group.position.z]);
-        expect(Math.hypot(w.x - mp.x, w.y - mp.y)).toBeLessThan(1e-6);
+        // En el asiento, 0.3 m detrás del centro de la moto (solver, René 2026-11-29).
+        expect(Math.hypot(w.x - mp.x, w.y - mp.y)).toBeCloseTo(0.3, 6);
         expect(w.height).toBeGreaterThan(0.5);
       } else if (n.vehicleId) {
         expect(n.mode).toBe("a_bordo_oculto");

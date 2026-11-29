@@ -113,11 +113,27 @@ export function straightWalkTrack(
   track.addPhase(speed > 0 ? "caminando" : "de_pie", tBegin, tEnd);
 }
 
-/** Va montado en su vehículo: sigue su trayectoria previa al impacto (hasta t = 0). */
-export function rideTrack(track: PersonTrack, vehicle: Trajectory, cgHeight: number): void {
+/**
+ * Va montado en su vehículo: sigue su trayectoria previa al impacto (hasta t = 0), sentado `seatBackM`
+ * metros detrás del centro del vehículo, sobre su rumbo (el asiento; René, 2026-11-29: en el centro,
+ * el 3D lo sentaba sobre el manubrio).
+ */
+export function rideTrack(
+  track: PersonTrack,
+  vehicle: Trajectory,
+  cgHeight: number,
+  seatBackM = 0,
+): void {
   if (vehicle.length === 0) return;
   for (let i = 0; i < vehicle.length; i++) {
-    track.append(vehicle.t[i]!, vehicle.x[i]!, vehicle.y[i]!, cgHeight, vehicle.yaw[i]!);
+    const yaw = vehicle.yaw[i]!;
+    track.append(
+      vehicle.t[i]!,
+      vehicle.x[i]! - seatBackM * dmath.cos(yaw),
+      vehicle.y[i]! - seatBackM * dmath.sin(yaw),
+      cgHeight,
+      yaw,
+    );
   }
   track.addPhase("montado", vehicle.t[0]!, vehicle.t[vehicle.length - 1]!);
 }

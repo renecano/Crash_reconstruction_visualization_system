@@ -155,6 +155,17 @@ const RIDER_CG_HEIGHT_M: Readonly<Record<string, number>> = {
   bicicleta: 1.15,
 };
 const RIDER_PROJECTION_FACTOR = 0.9;
+/**
+ * Cuánto va el jinete detrás del centro de su vehículo, en el asiento (m; supuesto, René 2026-11-29):
+ * la cadera del motociclista queda unos 0.3 m detrás del centro de una moto de ~2 m, y la del ciclista
+ * unos 0.25 m detrás del de una bici. Solo cambia dónde se dibuja montado: la proyección sale del
+ * centro del vehículo, como antes (no cambia ninguna cifra).
+ */
+const RIDER_SEAT_BACK_M: Readonly<Record<string, number>> = {
+  motocicleta: 0.3,
+  scooter: 0.25,
+  bicicleta: 0.25,
+};
 
 const MASS: Readonly<Record<string, number>> = { kg: 1.0, t: 1000.0, lb: 0.45359237 };
 const LEN: Readonly<Record<string, number>> = { m: 1.0, cm: 0.01, mm: 0.001, km: 1000.0 };
@@ -272,6 +283,8 @@ interface ThrowInfo {
   mu: number;
   kind: "peaton" | "jinete";
   vehicleId: string | null;
+  /** El jinete: cuánto va detrás del centro de su vehículo mientras va montado (m). */
+  seatBackM?: number;
 }
 
 export interface PersonOutcome {
@@ -1655,6 +1668,7 @@ export function reconstruct(
           mu: muBody.nominal,
           kind: "jinete",
           vehicleId: m.id,
+          seatBackM: RIDER_SEAT_BACK_M[m.clase] ?? 0.3,
         });
         eventosOut.push({
           id: `proyeccion-${rid}`,
@@ -2143,7 +2157,7 @@ export function reconstruct(
         tipo: pdoc2.velocidad === undefined || pdoc2.velocidad === null ? "supuesto" : "relato",
       };
     } else {
-      rideTrack(track, pre.get(th.vehicleId!)!, out.cgHeightM);
+      rideTrack(track, pre.get(th.vehicleId!)!, out.cgHeightM, th.seatBackM ?? 0);
     }
     const kin = throwTrack(
       track,

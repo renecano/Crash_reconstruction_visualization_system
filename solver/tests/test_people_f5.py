@@ -407,3 +407,22 @@ def test_reconstruccion_incluye_ocupantes_y_jinetes() -> None:
     driver = next(p for p in r["personas"] if p["id"] == "per-a1")
     assert driver["ocupante"]["asiento"] == "conductor"
     assert len(driver["ocupante"]["variantes"]) == 2  # cinturón no declarado
+
+
+def test_jinete_montado_va_en_el_asiento_detras_del_centro() -> None:
+    """René, 2026-11-29: en el centro de la moto, el 3D lo sentaba sobre el manubrio."""
+    r = reconstruct(load("motociclista")).to_dict()
+    rider = next(p for p in r["personas"] if p["id"] == "per-b1")
+    moto = next(v for v in r["vehiculos"] if v["id"] == rider["vehiculo_id"])
+    pt, mt = rider["trayectoria"], moto["trayectoria"]
+    vistos = 0
+    for i, t in enumerate(pt["t"]):
+        if t >= 0:
+            break
+        j = mt["t"].index(t)
+        dx, dy = pt["x"][i] - mt["x"][j], pt["y"][i] - mt["y"][j]
+        vx, vy = mt["vx"][j], mt["vy"][j]
+        assert math.hypot(dx, dy) == pytest.approx(0.3, abs=1e-6)
+        assert dx * vx + dy * vy < 0  # detrás, contra el sentido en que avanza
+        vistos += 1
+    assert vistos > 5
