@@ -1,0 +1,18 @@
+# Paso: comparar
+# Comando: node eval/tanda_comparar.mjs --tanda t15-visor
+# Carpeta: C:\Users\MrKan\Documents\Proyecto Cesvi\Croquis
+# Inicio: 2026-11-29 11:14:39
+
+file:///C:/Users/MrKan/Documents/Proyecto%20Cesvi/Croquis/eval/tanda_comparar.mjs:34
+if (!tanda) throw new Error(`No hay tanda «${id}» en tools/colaborador/tandas.json`);
+                  ^
+
+Error: No hay tanda «t15-visor» en tools/colaborador/tandas.json
+    at file:///C:/Users/MrKan/Documents/Proyecto%20Cesvi/Croquis/eval/tanda_comparar.mjs:34:19
+    at ModuleJob.run (node:internal/modules/esm/module_job:569:25)
+    at async node:internal/modules/esm/loader:650:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+
+Node.js v26.13.1
+
+# Fin: 2026-11-29 11:14:39 · falló (código 1) · 0 min
