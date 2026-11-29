@@ -1831,3 +1831,46 @@ Con las calles del caso (`data/cesvi/grabaciones/presentar/caso5-lugar.json`): e
 **Cifras publicadas:** `cifras-ronda4.test.ts` en esta rama y en main (7595258d) dan lo mismo: AXA, los cinco ejemplos y las narraciones, sin una sola diferencia.
 
 **Casos para presentar:** `docs/ronda-final/casos-para-presentar.txt` (narraciones nuestras, no textos de CESVI), la misma versión del ensayo. Los casos 5 y 7 de `final-unity` y `demo-local -Despues video-medicion` pasan de `release/t13` a main, para la tanda 14.
+
+## Ensayo en seco de los casos de la demo (2026-11-28, noche) · #444, #446, #447
+
+Los 8 casos de `docs/ronda-final/casos-para-presentar.txt` (del 1 al 7, más el 5b), en Node y sin navegador, con el mismo código que La escena:
+
+- **La lectura:** la grabada. La del 5b y la del 6 se leyeron una vez con la IA de producción, y la del 5b quedó en `data/cesvi/grabaciones/presentar/caso5b.json`.
+- **El lugar y las calles:** los guardados en producción. Para el caso 7, el buscador de producción.
+- **La escena:** lo propuesto, aceptado. Los reposos, los que lee la narración.
+- **La reconstrucción:** como la web, con la segunda pasada sin la medida si no cabe.
+
+**Errores que salieron y se arreglaron** (ninguno cambió una cifra del índice: `cifras-ronda4` dio cero diferencias contra main en cada uno):
+
+- **#444:** «circulaba sobre Lerdo de Tejada. El vehículo B…» se leía como la calle «Lerdo de Tejada. El». Era una regresión de #442, y el buscador de producción no encontraba el cruce del caso 7.
+- **#446, caso 5b:** «quedó detenido 2 m hacia atrás del punto de impacto» no se leía. Los dos autos quedaban junto al choque y la reconstrucción daba «no cuadra» (1.3 g).
+- **#446, caso 6:** un destino a menos de 3 km («poco antes de llegar a Bahía de Kino», con el lugar ya en el pueblo) apuntaba al centro del pueblo, y el choque se pasaba a una calle del pueblo.
+- **#447, caso 7, direcciones:** el «de sur a norte» de la moto se le ponía al Versa, el primero del choque.
+- **#447, caso 7, velocidad:** «velocidad medida en el video de la cámara del C5» entraba como declarada. Ahora entra como medida por la cámara, como dato fijo.
+
+| Caso                               | Lugar                                                                                                                            | Modalidad             | Cifra                                                                                              | Declarada o medida contra la física                                                  | Avisos                                                                                                                               |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | --------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| 1 · Crucero de noche (ejemplo)     | El del ejemplo                                                                                                                   | Lateral               | Jetta 20 km/h (1–27), Camaro 12 (4–17), las del índice                                             | Sin velocidad declarada                                                              | Ninguno; reposos a 0.8 y 0.6 m                                                                                                       |
+| 2 · Árbol en curva                 | Guardado; el choque cae en el entronque de Paseo Matlazincas con Tollocan                                                        | Salida del camino     | Jetta 80 km/h (69–91)                                                                              | Declarada 80 (68–92): la evidencia no la fija y entra como supuesto                  | «La calle de llegada no coincide con la narración» (el Jetta llega por Tollocan); la curva se reconstruye en recta                   |
+| 3 · Peatón en vuelta               | Guardado; Av. Tecnológico                                                                                                        | Atropellamiento       | Isuzu ELF 19 km/h (18–22)                                                                          | Declarada 15 (13–17); la física da un poco más                                       | «La persona quedó a 4.00 m…; la proyección es de 1.95 m: no cuadran juntas»                                                          |
+| 4 · Carambola en el semáforo       | Guardado; Tollocan con Ezequiel Montes (la narración dice Jesús Carranza)                                                        | Alcance               | NP300 50 km/h (45–54); Aveo y Rio detenidos (0)                                                    | Declarada 50 (43–58), dentro                                                         | Ninguno; reposos a 0.1–0.5 m                                                                                                         |
+| 5 · Camión contra moto             | Guardado; sobre la Calzada al Pacífico (MEX 134)                                                                                 | Frontal               | International 56 km/h (51–57) antes de frenar, 24 (17–31) al chocar; Italika 69 (28–122) al chocar | Declarada 60 (51–69), dentro; Searle acota la moto a 35–58                           | La masa del camión, de un anuncio de venta (supuesto); reposo de la moto a 3.0 m (sin aviso)                                         |
+| 5b · Respaldo: dos autos de frente | El del caso 5                                                                                                                    | Frontal               | Aveo 75 km/h (67–84); Vento 46 (39–63)                                                             | Declarada 70 (60–81), dentro                                                         | La curva se reconstruye en recta; reposos a 2.7 y 1.8 m                                                                              |
+| 6 · Alcance en el desierto         | Guardado; sobre la carretera Hermosillo–Bahía de Kino                                                                            | (la lectura no la da) | Lobo 66 km/h (64–74); Tsuru detenido (0)                                                           | Declarada 90 (77–104): «las posiciones dan 66 km/h… No se fuerza ninguna de las dos» | El Tsuru termina a 3.7 m de su reposo: «más de un ancho de carril… revisa las posiciones antes de citar la cifra»                    |
+| 7 · Moto contra Versa              | Buscador de producción: el cruce de Lerdo de Tejada y Nicolás Bravo más cercano al centro, seguridad media, con aviso de otros 3 | (la lectura no la da) | CB190R a los 47 km/h medidos (dato fijo), 36 (34–38) al chocar; Versa 14 (12–19)                   | Medida por la cámara: la física la acepta                                            | Ninguno; reposos a 0.3 y 2.9 m. En OSM, Lerdo de Tejada es de un sentido hacia el oeste; la narración pide que el Versa vaya al este |
+
+**Pendientes:**
+
+- El caso 2: el entronque con tramos de un solo sentido y la ortografía «Matlazincas» del mapa. Conviene que el perito marque ahí el choque a mano.
+- El caso 7: el texto contra el sentido único de Lerdo de Tejada.
+- El reposo del Tsuru: es del solver.
+
+**La revisión de producción (`tools/verificar-produccion.mjs`, paso 8).** Se probó contra lo publicado hoy (build `9b485d0574678674`), en la laptop de 8 GB.
+
+- **La corrida completa** (20 min; `eval/results/verif-produccion/verificar-2026-11-29T01-14-12.json`):
+  - pasaron el 3D (cargó en 28.9 s, con la descarga de Blob), el «Reposo medido», «Automática» y las cifras de AXA y de los cinco ejemplos, iguales al índice;
+  - fallaron dos puntos por errores del script: la URL de los archivos (sin `Build/`) y el 2D, que se abría en la maqueta y no en el pericial;
+  - el video no se descargó en 15 min, y el script todavía no decía en qué cuadro iba.
+- **Tras corregir el script**, sin bajar nada de Blob (`01-36-49` y `01-36-50`): el manifiesto pasa (sus cuatro archivos están en Blob), y el 2D también (11 etiquetas, ninguna encimada).
+- **Falta saber** si el video en la Intel UHD es lento o se atora. Ahora el script lo dirá; también lo medirá `video-integrada` de la t14.
