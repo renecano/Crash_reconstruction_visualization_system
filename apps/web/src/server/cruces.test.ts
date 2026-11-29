@@ -46,6 +46,22 @@ describe("los cruces por nombre (#388)", () => {
     expect(c).toHaveLength(2);
     expect(c[0]!.lat).toBeCloseTo(19.31, 5);
   });
+  it("los cuerpos de Las Torres a 130 m sobre Tecnológico son un solo cruce (René, 2026-11-29)", () => {
+    const c = crucesDeNodos(
+      [
+        { lat: 19.277221, lon: -99.574521 },
+        { lat: 19.278386, lon: -99.57447 },
+      ],
+      null,
+    );
+    expect(c).toHaveLength(1);
+  });
+  it("«tz» o «z»: Paseo de los Matlatzincas empata con «Calle Paseo Matlazincas» (René, 2026-11-29)", () => {
+    const re = new RegExp(patronDeCalle("Paseo de los Matlatzincas")!, "i");
+    expect(re.test("Calle Paseo Matlazincas")).toBe(true);
+    expect(re.test("Paseo de los Matlatzincas")).toBe(true);
+    expect(new RegExp(patronDeCalle("Calle San Miguel")!, "i").test("Calle San Miguel")).toBe(true);
+  });
   it("sin respuesta de Overpass, null; sin nodos comunes, lista vacía", async () => {
     const caja = { sur: 19, oeste: -100, norte: 20, este: -99 };
     const falla = (async () => new Response("", { status: 504 })) as unknown as typeof fetch;
