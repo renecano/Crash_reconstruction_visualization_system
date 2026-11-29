@@ -216,7 +216,7 @@ describe("«la colonia X»: una colonia, nunca una calle con ese nombre (René, 
   it("la consulta de calles pide solo la calle narrada, por su nombre", () => {
     const q = consultaCalles({ lat: 19.29, lon: -99.68 }, "Paseo de los Matlatzincas");
     expect(q).toContain(
-      '["highway"]["name"~"m[aáÁA]tl[aáÁA]tz[iíÍI][nñÑN]c[aáÁA]s",i];out tags geom;',
+      '["highway"]["name"~"m[aáÁA]tl[aáÁA]t?z[iíÍI][nñÑN]c[aáÁA]s",i];out tags geom;',
     );
     expect(consultaCalles({ lat: 19.29, lon: -99.68 })).toContain('["highway"]["name"];');
   });
