@@ -1874,3 +1874,16 @@ Los 8 casos de `docs/ronda-final/casos-para-presentar.txt` (del 1 al 7, más el 
   - el video no se descargó en 15 min, y el script todavía no decía en qué cuadro iba.
 - **Tras corregir el script**, sin bajar nada de Blob (`01-36-49` y `01-36-50`): el manifiesto pasa (sus cuatro archivos están en Blob), y el 2D también (11 etiquetas, ninguna encimada).
 - **Falta saber** si el video en la Intel UHD es lento o se atora. Ahora el script lo dirá; también lo medirá `video-integrada` de la t14.
+
+## Lo que encontró la t15 y la t16 (2026-11-29) · #459, #460, #461
+
+La t15 (`resultados/t15-visor-2026-11-29-msi-k47`) dio final-unity 4/6 y comparar en rojo. El motociclista ya llega a Unity en el caso 5.
+
+1. **Caso 7 atorado en La escena (RTX, 15 min).** En esta laptop, con la lectura grabada, la prueba termina las dos veces en 1–2 min. Hace los mismos pasos que un perito: lugar, choque, dos direcciones y los dos reposos narrados. No aparece ninguna pregunta que la prueba no conteste, así que no hay evidencia de que un perito se atore. La causa en la RTX queda sin reproducir. Ahora la prueba falla en 30 s, o cuando el mismo paso se repite cuatro veces, con la pregunta en pantalla, los botones visibles y cada paso con su segundo. La t16 dirá qué pedía.
+2. **La cifra principal (#459).** `protagonista` sigue eligiendo al vehículo más rápido, salvo cuando su rango (p10–p90) es más ancho que su punto medio (`RANGO_SIN_FIJAR = 1`) y otro vehículo está bien fijado (`RANGO_FIRME = 0.5`). En el caso 5, la cifra grande es la del camión, 56 (51–57). La moto aparece como «la reconstrucción sola no fija su velocidad (entre 28 y 122 km/h). La proyección del motociclista la acota a 35–58 km/h (Searle)», y en la lista dice «28–122 km/h, sin fijar». AXA, los cinco ejemplos y Tollocan dan la misma cifra principal que antes: lo comprobé pasando sus filas de la tabla de cifras por `protagonista()`.
+3. **«Daños y entorno».** Recorre los menús `camaras-de-<id de la escena>` y exige la cámara «El daño de …, en el impacto» de cada vehículo. La prueba unitaria `camaras.test.ts` ya cubría que la cámara existe.
+4. **`tanda_comparar`.** Busca la tanda en el `tandas.json` del commit fijado, luego en la copia de main que deja `tanda.ps1` y al final en `origin/main`. Lo probé con el `tandas.json` de 2453a199 y `--tanda t15-visor`.
+5. **Cámara lenta en el video (#460).** Hay una casilla «Cámara lenta en el impacto» para cualquier cámara. Va encendida por omisión con «Automática». El letrero ×5 sale solo si está encendida, y la estimación de cuánto tarda la sigue. El interruptor en el 3D en vivo queda en los pendientes de ENTREGA.md, porque requiere recompilar Unity.
+6. **El piloto en el asiento (#461).** Mientras va montado, el jinete va 0.3 m detrás del centro de la moto (0.25 m en scooter y en bici; es un supuesto). Va en los dos solvers y la paridad está en verde. La proyección sigue saliendo del centro, así que ninguna cifra cambia. La tabla de cifras no tiene ninguna diferencia, y los casos 5 y 7 salen idénticos byte a byte; Searle sigue en 35–58. Ajusté la expectativa de la prueba de `packages/viewer` (su código no cambia). final-unity toma la foto `motociclista-caso5-3d-piloto-en-el-asiento` 0.8 s antes del impacto.
+
+**Siguiente paso:** correr la t16 (`release/t16`) y revisar las fotos del piloto y el paso de La escena del caso 7.

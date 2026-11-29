@@ -1,6 +1,6 @@
 {
   "nota": "Lo pesado de cada tanda de la auditoría del 2026-11-15, para la computadora del colaborador (tools/colaborador/tanda.ps1). «vigente» es la que corre CORRER-TANDA-EN-RTX.bat con doble clic. Toda corrida empieza por «comprobacion»; si falla, lo pesado no corre. Cada paso: un comando que corre en la raíz del repositorio, sin preguntas y sin llaves; «minutos» es lo estimado (el tope es 4 veces eso, y al menos 10 min); «salidas» son las rutas que se suben además de los registros. «rama»: la rama donde vive la tanda mientras no esté en main. Un comando por paso (sin &&): cada uno deja su registro. Un paso con `requiere` se omite si falta esa carpeta (datos que no van en git). «privadas»: carpetas de un paso que no se suben; se comprimen en un zip en la carpeta de resultados (René, 2026-11-21: el repositorio es público). Un «antes» en otro commit va en un git worktree (sin copiar el repositorio) y sus dependencias se enlazan desde el almacén de pnpm (--prefer-offline --package-import-method=hardlink), sin copiar node_modules (René, 2026-11-23: el disco llegaba al 100 %); corrida.json guarda el disco libre antes y después de cada paso.",
-  "vigente": "t15-visor",
+  "vigente": "t16-visor",
   "comprobacion": {
     "pasos": [
       {
@@ -1846,6 +1846,50 @@
         {
           "nombre": "comparar",
           "comando": "node eval/tanda_comparar.mjs --tanda t15-visor",
+          "minutos": 1,
+          "salidas": ["eval/results/t15-visor"]
+        }
+      ]
+    },
+    "t16-visor": {
+      "titulo": "Tanda 16 · Lo que encontró la t15 (#459), la cámara lenta del video (#460) y el piloto en el asiento (#461), con el build publicado db3ecf50",
+      "nota": "René, 2026-11-29: una tanda corta, fijada al commit 80a6e15c de main (rama release/t16), con el build db3ecf50 que ya está publicado en el manifiesto. #459: final-unity falla en 30 s y dice qué pide La escena si se atora (caso 7), busca la cámara del daño de cada vehículo por su id en la escena, y la cifra grande del caso 5 es la del camión, con la moto en su rango y la cota de Searle; tanda_comparar encuentra tandas nuevas. #460: casilla «Cámara lenta en el impacto» en el video. #461: el piloto va en el asiento, y final-unity toma una foto con la cámara «Motociclista» antes del impacto. El build sale del release de GitHub, nunca de Blob. Unos 10 minutos.",
+      "rama": "release/t16",
+      "commit": "80a6e15c995682f12c623234281d59b746e8355d",
+      "pasos": [
+        {
+          "nombre": "visor",
+          "comando": "node tools/unity/visor-local.mjs copia",
+          "minutos": 2,
+          "tope_min": 15
+        },
+        {
+          "nombre": "preparar",
+          "comando": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/demo-local/demo-local.ps1 -SoloPreparar",
+          "minutos": 1,
+          "tope_min": 15
+        },
+        {
+          "nombre": "final-unity",
+          "comando": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/demo-local/demo-local.ps1 -Despues final -Salida eval/results/t16/final_unity.json -Capturas docs/cesvi/ronda-4/evidencia/t16-final",
+          "minutos": 6,
+          "tope_min": 40,
+          "salidas": [
+            "eval/results/t15",
+            "docs/cesvi/ronda-4/evidencia/t15-final",
+            "apps/web/test-results/"
+          ]
+        },
+        {
+          "nombre": "ensayo",
+          "comando": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/demo-local/demo-local.ps1 -Despues ensayo -Salida eval/results/t16/ensayo.json",
+          "minutos": 2,
+          "tope_min": 20,
+          "salidas": ["eval/results/t15"]
+        },
+        {
+          "nombre": "comparar",
+          "comando": "node eval/tanda_comparar.mjs --tanda t16-visor",
           "minutos": 1,
           "salidas": ["eval/results/t15-visor"]
         }
