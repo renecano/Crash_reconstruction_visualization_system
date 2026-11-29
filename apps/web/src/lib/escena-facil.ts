@@ -127,7 +127,11 @@ export function callesNarradas(narracion: string): { nombre: string; en: number 
       const en = (m.index ?? 0) + m[0].length - m[1]!.length;
       return {
         en,
-        nombre: m[1]!.replace(/[.,;:]+$/, "").replace(new RegExp(`\\s+del?\\s+${PUNTO}$`, "i"), ""),
+        // Hasta el fin de la oración: «sobre Lerdo de Tejada. El vehículo B…» no es «Lerdo de Tejada.
+        // El» (2026-11-28: el buscador pedía ese cruce y no lo encontraba).
+        nombre: m[1]!
+          .split(/[.,;:](?=\s|$)/)[0]!
+          .replace(new RegExp(`\\s+del?\\s+${PUNTO}$`, "i"), ""),
       };
     })
     .filter((x) => !new RegExp(`^${TIPO_VIA}\\b`).test(x.nombre));
