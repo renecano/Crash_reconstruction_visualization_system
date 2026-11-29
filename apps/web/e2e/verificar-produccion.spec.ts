@@ -20,6 +20,8 @@ import { recibidosDelPuente } from "./visor-unity-ayuda";
 const SALIDA = process.env.CROQUIS_VERIF;
 const TOPE_VIDEO_MIN = Number(process.env.CROQUIS_VIDEO_TOPE_MIN ?? 15);
 const SIN_3D = process.env.CROQUIS_SIN_3D === "1";
+/** Solo el 3D y el video (`verificar-produccion.mjs --solo video`). */
+const SOLO_VIDEO = process.env.CROQUIS_SOLO_VIDEO === "1";
 
 type Punto = { ok: boolean; detalle: string };
 const puntos: Record<string, Punto> = {};
@@ -55,12 +57,21 @@ test("producción: el 2D, el 3D, el reposo medido, la cámara automática y el v
   await page.getByTestId("reconstruir").click();
   await expect(page.getByTestId("cifra-reconstruccion")).toBeVisible({ timeout: 240_000 });
 
+  // Lo que el 3D avisa en la consola del video (el codificador, el cuadro que no llega).
+  const consola: string[] = [];
+  page.on("console", (m) => {
+    if (/video|codific|encod|webgl|unity/i.test(m.text()))
+      consola.push(`${m.type()}: ${m.text().slice(0, 240)}`);
+  });
+
   // 1. Las etiquetas del 2D pericial: ninguna encima de otra (casos 3 y 4 del ensayo, #440).
-  await page.getByTestId("vista-maqueta").click();
-  await expect(page.getByTestId("croquis-pericial")).toBeVisible({ timeout: 60_000 });
-  await expect
-    .poll(() => page.locator("[data-etiqueta]").count(), { timeout: 30_000 })
-    .toBeGreaterThan(0);
+  if (!SOLO_VIDEO) await page.getByTestId("vista-maqueta").click();
+  if (!SOLO_VIDEO) {
+    await expect(page.getByTestId("croquis-pericial")).toBeVisible({ timeout: 60_000 });
+    await expect
+      .poll(() => page.locator("[data-etiqueta]").count(), { timeout: 30_000 })
+      .toBeGreaterThan(0);
+  }
   const cajas = await page.locator("[data-etiqueta]").evaluateAll((els) =>
     els.map((e) => {
       const r = (e as SVGGraphicsElement).getBoundingClientRect();
@@ -162,22 +173,50 @@ test("producción: el 2D, el 3D, el reposo medido, la cámara automática y el v
     return hechos && total ? `${hechos} de ${total} cuadros` : "sin barra de avance";
   };
   let terminado = false;
-  const seguir = (async () => {
+  let ultimoAvance = "sin barra de avance";
+  // Un aviso que no es «Listo» sin la grabación en curso: el video ya no va a salir (no se espera el tope).
+  const fallo = (async (): Promise<string | null> => {
     let ultimoLog = Date.now();
     while (!terminado) {
       const s = page.getByTestId("video-seguir");
       if (await s.isVisible().catch(() => false)) await s.click().catch(() => undefined);
+      const grabando = await page
+        .getByTestId("grabando-video")
+        .isVisible()
+        .catch(() => false);
+      if (grabando) ultimoAvance = await avance();
+      const aviso = await page
+        .getByTestId("aviso-video")
+        .innerText({ timeout: 500 })
+        .catch(() => "");
+      if (!grabando && aviso && !/^Listo/.test(aviso)) return aviso;
       if (Date.now() - ultimoLog >= 60_000) {
         ultimoLog = Date.now();
-        console.log(`[video] ${Math.round((Date.now() - tv) / 1000)} s · ${await avance()}`);
+        console.log(`[video] ${Math.round((Date.now() - tv) / 1000)} s · ${ultimoAvance}`);
       }
       await page.waitForTimeout(1000).catch(() => undefined);
     }
+    return null;
   })();
+  const deConsola = () => (consola.length ? ` · consola: ${consola.slice(-6).join(" | ")}` : "");
   try {
-    const descarga = await descargaP;
+    const r = await Promise.race([
+      descargaP.then((d) => ({ d })),
+      fallo.then((aviso) => ({ aviso })),
+    ]);
+    if ("aviso" in r) {
+      terminado = true;
+      descargaP.catch(() => undefined);
+      anotar(
+        "video",
+        false,
+        `no salió a los ${Math.round((Date.now() - tv) / 1000)} s: iba en ${ultimoAvance} (aviso: ${r.aviso})${deConsola()}`,
+      );
+      return;
+    }
+    const descarga = r.d;
     terminado = true;
-    await seguir;
+    await fallo;
     const bytes = readFileSync((await descarga.path())!);
     const entrada = new Input({
       formats: ALL_FORMATS,
@@ -193,17 +232,12 @@ test("producción: el 2D, el 3D, el reposo medido, la cámara automática y el v
       `${Math.round((Date.now() - tv) / 1000)} s; ${pista?.displayWidth}×${pista?.displayHeight}, ${dur} s de video, ${Math.round(bytes.length / 1e5) / 10} MB`,
     );
   } catch {
-    const iba = await avance();
     terminado = true;
-    await seguir;
-    const aviso = await page
-      .getByTestId("aviso-video")
-      .innerText({ timeout: 2000 })
-      .catch(() => "");
+    await fallo;
     anotar(
       "video",
       false,
-      `no se descargó en ${TOPE_VIDEO_MIN} min: iba en ${iba}${aviso ? ` (aviso: ${aviso})` : ""}`,
+      `no se descargó en ${TOPE_VIDEO_MIN} min: iba en ${ultimoAvance}${deConsola()}`,
     );
   }
 });
