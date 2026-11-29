@@ -8,7 +8,7 @@
     "commit":  "80a6e15c995682f12c623234281d59b746e8355d",
     "rama_del_repositorio":  "HEAD",
     "archivos_con_cambios":  0,
-    "duracion_min":  0.6,
+    "duracion_min":  5.8,
     "equipo":  {
                    "tarjetas_de_video":  [
                                              "Intel(R) UHD Graphics",
@@ -70,6 +70,15 @@
                       "codigo":  0,
                       "disco_libre_gb_antes":  772,
                       "disco_libre_gb_despues":  772
+                  },
+                  {
+                      "grupo":  "tanda",
+                      "paso":  "final-unity",
+                      "estado":  "ok",
+                      "minutos":  5.2,
+                      "codigo":  0,
+                      "disco_libre_gb_antes":  772,
+                      "disco_libre_gb_despues":  771.9
                   }
               ]
 }

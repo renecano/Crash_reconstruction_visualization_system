@@ -1,0 +1,43 @@
+# Paso: final-unity
+# Comando: powershell -NoProfile -ExecutionPolicy Bypass -File tools/demo-local/demo-local.ps1 -Despues final -Salida eval/results/t16/final_unity.json -Capturas docs/cesvi/ronda-4/evidencia/t16-final
+# Carpeta: C:\Users\MrKan\Documents\Proyecto Cesvi\Croquis
+# Inicio: 2026-11-29 15:28:07
+
+
+== 1. Herramientas
+Node v26.13.1 y pnpm 12.11.2.
+Hay internet.
+
+== 2. Dependencias
+Scope: all 10 workspace projects
+✓ Lockfile passes supply-chain policies (verified 3d ago)
+Lockfile is up to date, resolution step is skipped
+Done in 71ms using pnpm v12.11.2
+
+== 3. El visor de Unity, desde esta computadora
+Visor db3ecf500908643f servido desde el sitio: C:\Users\MrKan\Documents\Proyecto Cesvi\Croquis\apps\web\public\visor-unity\local
+
+== 4. La app en modo local
+Ya está compilada para esta versión (80a6e15c).
+
+== 5. La lectura con IA
+No hay llave de Claude en .env.local: la lectura con IA no estará. Todo lo demás funciona (AXA, los casos de ejemplo con su lectura guardada, la reconstrucción, el 3D y el dictamen).
+
+== 6. Croquis en http://localhost:3000
+Necesitan internet: la lectura con IA de una narración nueva, los mosaicos del mapa (sin red, el mapa sale en blanco pero se puede colocar la escena) y buscar un lugar por nombre.
+Sin internet funcionan completos: el caso de AXA y los cinco casos de ejemplo, la reconstrucción, el 3D de Unity y el dictamen.
+
+Running 6 tests using 1 worker
+
+[1/6] [chromium] › e2e\final-unity.spec.ts:136:5 › ¿Y si…? en el 3D: la hipótesis translúcida encima de la reconstrucción
+[2/6] [chromium] › e2e\final-unity.spec.ts:160:5 › daños y entorno: el alcance en la MEX 57, de cerca y con la foto satelital
+[3/6] [chromium] › e2e\final-unity.spec.ts:204:5 › Presentar con el Unity real: la carambola
+[4/6] [chromium] › e2e\final-unity.spec.ts:235:5 › paisaje árido: un caso nuevo en la carretera a Bahía de Kino
+[5/6] [chromium] › e2e\final-unity.spec.ts:316:7 › motociclista: el caso 5 de la demo, de punta a punta con el Unity real
+[6/6] [chromium] › e2e\final-unity.spec.ts:316:7 › motociclista: el caso 7 de la demo, de punta a punta con el Unity real
+  Slow test file: [chromium] › e2e\final-unity.spec.ts (5.0m)
+  Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
+  6 passed (5.1m)
+Tarjeta que usó Chrome: C:\Users\MrKan\Documents\Proyecto Cesvi\Croquis\eval\results\t16\final_unity.json.gpu.json
+
+# Fin: 2026-11-29 15:33:16 · ok · 5.2 min
