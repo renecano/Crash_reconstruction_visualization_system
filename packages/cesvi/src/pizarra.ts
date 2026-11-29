@@ -16,6 +16,7 @@ import { conVocabulario } from "./relato";
 import { agrupar, expedienteDeSalida, type Conversion, type SalidaCorpus } from "./corpus";
 import { comparar, type ComparacionDictamen, type Conclusiones } from "./dictamenes-r4";
 import {
+  conSalidaNarrada,
   escenaDeConversion,
   lecturaDeNarracion,
   type EscenaNarrada,
@@ -313,7 +314,16 @@ const validador: Agente = {
   nombre: "validador",
   quiere: (p) => Boolean(p.conversion) && !p.escena && !pendienteRelectura(p),
   actua(p, _ctx, decir) {
-    const convertida = escenaDeConversion(p.conversion!, p.narracion ?? undefined);
+    const convertida0 = escenaDeConversion(p.conversion!, p.narracion ?? undefined);
+    // «Proyectada hacia atrás» en la descripción del reposo, como en `escenaDeNarracion` (René,
+    // 2026-11-29: en el navegador el caso 5 de la demo ponía la moto 9 m hacia adelante, y la
+    // reconstrucción no cuadraba; en Node, que lee con `escenaDeNarracion`, sí).
+    const convertida = p.narracion
+      ? {
+          ...convertida0,
+          posiciones: conSalidaNarrada(convertida0.posiciones, p.narracion),
+        }
+      : convertida0;
     // Lo leído con sus citas, de la lectura elegida: El hecho lo marca en el relato.
     const escena = p.salidaElegida
       ? {

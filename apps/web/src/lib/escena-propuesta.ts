@@ -16,6 +16,7 @@
  * confirma o lo corrige. Ningún número de la reconstrucción cambia por proponer: solo se coloca.
  */
 import { contraLaOrilla } from "./objeto-orilla";
+import { conMotociclistas } from "@croquis/cesvi";
 import {
   avanzar,
   conPosicion,
@@ -436,6 +437,8 @@ export function proponerEscena(o: {
       porque: `la narración dice «${sinCruce.cita}» y no hay una esquina del mapa a menos de ${VUELTA_CRUCE_M} m del choque`,
     });
   }
+  // El motociclista o el ciclista en su vehículo, con su reposo narrado (René, 2026-11-29).
+  e = conMotociclistas(e, narracion);
   // El peatón o el ciclista, donde la narración dice que quedó (René, 2026-11-28).
   const conReposo = conReposoNarradoDePersonas(e, narracion);
   if (conReposo !== e) {

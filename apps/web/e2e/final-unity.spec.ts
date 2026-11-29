@@ -4,6 +4,7 @@ import { type Page } from "@playwright/test";
 import { expect, test } from "./base";
 import { irAPaso } from "./ayuda-recorrido";
 import { colocarComoPerito, conLaEscenaNueva } from "./recetas-perito";
+import { recibidosDelPuente } from "./visor-unity-ayuda";
 
 /**
  * La tanda final (René, 2026-11-26), con el Unity real del build nuevo: lo que se valida en la RTX y
@@ -52,6 +53,30 @@ const foto = async (page: Page, nombre: string) => {
   await page.screenshot({ path: join(CAPTURAS, `${nombre}.jpg`), type: "jpeg", quality: 85 });
 };
 
+/**
+ * Que cada prueba verifique lo que dice su nombre (René, 2026-11-29: la de los motociclistas de la t14
+ * pasó con «no cuadra» y sin piloto en el 3D). La cifra, sin «no cuadra»; el caso que recibe Unity, del
+ * puente (`cargarCaso`, el mismo JSON que lee el visor).
+ */
+async function sinNoCuadra(page: Page) {
+  const texto = (await page.getByTestId("cifra-reconstruccion").innerText()).replace(/\s+/g, " ");
+  expect(texto, "la reconstrucción no debe decir «no cuadra»").not.toMatch(/no cuadra/i);
+  return texto;
+}
+type CasoEnUnity = {
+  escena: { personas?: { id: string; rol?: { valor?: string }; posicion_final?: unknown }[] };
+  resultado: {
+    personas?: { id: string; rol?: string; vehiculo_id?: string; fases?: { fase: string }[] }[];
+    vehiculos?: { id: string; clase?: string }[];
+  };
+  escenario?: { entorno?: { paisaje?: string } };
+  fantasma?: { etiqueta?: string } | null;
+};
+async function casoEnUnity(page: Page): Promise<CasoEnUnity | null> {
+  const c = (await recibidosDelPuente(page)).filter((m) => m.metodo === "cargarCaso").at(-1);
+  return c ? (JSON.parse(String((c.datos as { json: string }).json)) as CasoEnUnity) : null;
+}
+
 /** El ejemplo armado como perito y reconstruido; devuelve en cuántos segundos. */
 async function reconstruido(page: Page, clave: string) {
   await page.goto("/cesvi");
@@ -67,6 +92,7 @@ async function reconstruido(page: Page, clave: string) {
   const t0 = Date.now();
   await page.getByTestId("reconstruir").click();
   await expect(page.getByTestId("cifra-reconstruccion")).toBeVisible({ timeout: 240_000 });
+  await sinNoCuadra(page);
   return (Date.now() - t0) / 1000;
 }
 
@@ -95,8 +121,15 @@ test("¿Y si…? en el 3D: la hipótesis translúcida encima de la reconstrucci�
   await page.getByTestId("ysi-simular").click();
   await expect(page.getByTestId("ysi-aviso")).toBeVisible({ timeout: 60_000 });
   const gpu = await en3d(page);
+  // Unity recibe la hipótesis como fantasma encima de la reconstrucción.
+  await expect
+    .poll(async () => (await casoEnUnity(page))?.fantasma?.etiqueta ?? null, { timeout: 60_000 })
+    .toMatch(/¿y si/i);
   await foto(page, "ysi-3d");
   await page.getByTestId("ysi-ocultar").click();
+  await expect
+    .poll(async () => (await casoEnUnity(page))?.fantasma?.etiqueta ?? "", { timeout: 60_000 })
+    .not.toMatch(/¿y si/i);
   await page.waitForTimeout(1500);
   await foto(page, "ysi-3d-sin");
   filas.push({ prueba: "ysi", segundos_reconstruir: s, kmh, gpu });
@@ -108,22 +141,34 @@ test("daños y entorno: el alcance en la MEX 57, de cerca y con la foto satelita
   test.setTimeout(600_000);
   const s = await reconstruido(page, "alcance-deformacion");
   const gpu = await en3d(page);
+  // El daño medido (C1–C6) llega a Unity como perfil del solver.
+  const conDano = JSON.stringify(await casoEnUnity(page));
+  expect(conDano, "el perfil de daño debe llegar a Unity").toMatch(/"perfil_m":\[\s*-?\d/);
   await foto(page, "entorno-alcance");
   for (const v of ["V1", "V2"]) {
     const menu = page.getByTestId(`camaras-de-${v}`);
     if (await menu.count()) await menu.click();
     const cerca = page.locator('[data-testid^="camara-cerca"]').first();
-    if (await cerca.count()) {
-      await cerca.click();
-      await page.waitForTimeout(2500);
-      await foto(page, `danos-alcance-${v}`);
-    }
+    await expect(cerca, `la cámara de cerca de ${v}`).toBeVisible({ timeout: 10_000 });
+    await cerca.click();
+    await page.waitForTimeout(2500);
+    await foto(page, `danos-alcance-${v}`);
   }
   await page.getByTestId("mapa-real").click();
   const satelital = page.getByTestId("foto-satelital");
   await expect(satelital).toBeVisible({ timeout: 30_000 });
   await satelital.click();
-  await page.waitForTimeout(8000);
+  // La foto satelital llega a Unity como piso.
+  await expect
+    .poll(
+      async () =>
+        (await recibidosDelPuente(page)).some(
+          (m) => m.metodo === "piso" && /^data:image\//.test(String(m.datos.imagen ?? "")),
+        ),
+      { timeout: 60_000 },
+    )
+    .toBe(true);
+  await page.waitForTimeout(3000);
   await foto(page, "satelite-alcance");
   filas.push({ prueba: "danos-entorno-satelite", segundos_reconstruir: s, gpu });
 });
@@ -135,6 +180,15 @@ test("Presentar con el Unity real: la carambola", async ({ page }) => {
   // Presentar se abre con su botón; `presentar-caso` es la vista que aparece (como en cesvi.spec).
   await page.getByTestId("modo-presentar").click();
   await expect(page.getByTestId("presentar-caso")).toBeVisible({ timeout: 30_000 });
+  // Presentar con el Unity real: Unity esconde su leyenda (la pone la web).
+  await expect
+    .poll(
+      async () =>
+        (await recibidosDelPuente(page)).filter((m) => m.metodo === "leyenda").at(-1)?.datos
+          .visible,
+      { timeout: 30_000 },
+    )
+    .toBe(false);
   await page.waitForTimeout(4000);
   await foto(page, "presentar-1");
   for (let k = 2; k <= 4; k++) {
@@ -211,9 +265,13 @@ test("paisaje árido: un caso nuevo en la carretera a Bahía de Kino", async ({ 
   await irAPaso(page, 4);
   await page.getByTestId("reconstruir").click();
   await expect(page.getByTestId("cifra-reconstruccion")).toBeVisible({ timeout: 240_000 });
+  await sinNoCuadra(page);
   await foto(page, "arida-sonora-reconstruccion");
   if (process.env.CROQUIS_SIN_3D === "1") return;
   const gpu = await en3d(page);
+  expect((await casoEnUnity(page))?.escenario?.entorno?.paisaje, "el paisaje árido en Unity").toBe(
+    "arido",
+  );
   await foto(page, "arida-sonora-3d");
   filas.push({ prueba: "arida-sonora", gpu });
 });
@@ -248,13 +306,19 @@ for (const n of [5, 7])
     await page.getByTestId("leer-narracion").click();
     await expect(page.getByTestId("escena")).toBeVisible({ timeout: 60_000 });
     await irAPaso(page, 3);
+    // La escena, como un perito que confirma el lugar y el choque que propone Croquis, acepta las
+    // flechas propuestas y los reposos que dice la narración: en la lista o con las preguntas guiadas
+    // (René, 2026-11-29: la escena abre con una o con otras según llegan el lugar y las calles).
     const lista = page.getByTestId("lista-escena");
-    await expect(lista).toBeVisible({ timeout: 90_000 });
-    const guia = page.getByTestId("cerrar-guia");
-    if (await guia.isVisible().catch(() => false)) await guia.click();
-    await page.waitForTimeout(12_000);
     const pasos: string[] = [];
-    for (let k = 0; k < 30; k++) {
+    for (let k = 0; k < 60; k++) {
+      if (
+        await page
+          .getByTestId("avance-ver-reconstruccion")
+          .isEnabled()
+          .catch(() => false)
+      )
+        break;
       if (
         await page
           .getByTestId("lista-ver-reconstruccion")
@@ -262,78 +326,95 @@ for (const n of [5, 7])
           .catch(() => false)
       )
         break;
-      const confirmar = page.locator('[data-testid^="confirmar-"]').first();
-      if (await confirmar.isVisible().catch(() => false)) {
-        pasos.push(String(await confirmar.getAttribute("data-testid")));
-        await confirmar.click();
+      const guia = page.getByTestId("cerrar-guia");
+      if (await guia.isVisible().catch(() => false)) await guia.click();
+      const si = page.getByTestId("lugar-si");
+      if (await si.isVisible().catch(() => false)) {
+        fila.lugar = (await page.getByTestId("lugar-encontrado").innerText()).replace(/\s+/g, " ");
+        pasos.push("lugar-si");
+        await si.click();
         continue;
       }
-      const marcar = page.locator('[data-testid^="marcar-"]').first();
-      if (!(await marcar.isVisible().catch(() => false))) break;
-      const id = (await marcar.getAttribute("data-testid")) ?? "";
-      pasos.push(id);
-      await marcar.click();
-      if (id.startsWith("marcar-choque")) {
-        // El lugar que encontró Croquis; si no, el centro del mapa.
-        // `isVisible` no espera: se espera el panel del lugar (o el aviso de que no lo encontró).
-        const si = page.getByTestId("lugar-si");
-        await si
-          .or(page.getByTestId("narrado-sin-lugar"))
-          .or(page.getByTestId("lugar-dudoso"))
-          .first()
-          .waitFor({ state: "visible", timeout: 90_000 })
-          .catch(() => undefined);
-        if (await si.isVisible().catch(() => false)) {
-          fila.lugar = (await page.getByTestId("lugar-encontrado").innerText()).replace(
-            /\s+/g,
-            " ",
-          );
-          await si.click();
+      const acepta = page.getByTestId("aceptar-choque");
+      if (await acepta.isVisible().catch(() => false)) {
+        pasos.push("aceptar-choque");
+        await acepta.click();
+        continue;
+      }
+      if (await lista.isVisible().catch(() => false)) {
+        const confirmar = page.locator('[data-testid^="confirmar-"]').first();
+        if (await confirmar.isVisible().catch(() => false)) {
+          pasos.push(String(await confirmar.getAttribute("data-testid")));
+          await confirmar.click();
+          continue;
         }
-        await page.waitForTimeout(6000);
-        const acepta = page.getByTestId("aceptar-choque");
-        if (await acepta.isVisible().catch(() => false)) await acepta.click();
-        else {
-          const mapa = page.getByTestId("mapa-facil");
-          const caja = (await mapa.boundingBox())!;
-          await mapa.click({ position: { x: caja.width / 2, y: caja.height / 2 } });
-        }
-      } else if (id.startsWith("marcar-direccion")) {
-        const propuesta = page.locator('[data-testid^="opcion-flecha-"][data-propuesta="si"]');
-        await (
-          (await propuesta.count()) ? propuesta.first() : page.getByTestId("opcion-flecha-0")
-        ).click();
-      } else if (id.startsWith("marcar-final")) {
-        const narrada = page.getByTestId("final-narracion");
-        const hay = await narrada.isVisible().catch(() => false);
-        pasos.push(`  reposo narrado: ${hay}`);
-        await (hay ? narrada : page.getByTestId("final-junto")).click();
-        await page.getByTestId("listo-final").click();
-      } else {
-        for (const b of ["golpe-nose", "otros-no", "paso-listo", "terreno-liso"]) {
-          const x = page.getByTestId(b);
-          if (await x.isVisible().catch(() => false)) {
-            await x.click();
-            break;
-          }
+        const marcar = page.locator('[data-testid^="marcar-"]').first();
+        if (await marcar.isVisible().catch(() => false)) {
+          pasos.push(String(await marcar.getAttribute("data-testid")));
+          await marcar.click();
+          continue;
         }
       }
-      await expect(lista).toBeVisible({ timeout: 30_000 });
+      const flecha = page.locator('[data-testid^="opcion-flecha-"][data-propuesta="si"]').first();
+      if (await flecha.isVisible().catch(() => false)) {
+        pasos.push(`flecha: ${(await flecha.innerText()).replace(/\s+/g, " ").slice(0, 60)}`);
+        await flecha.click();
+        continue;
+      }
+      const narrada = page.getByTestId("final-narracion");
+      if (await narrada.isVisible().catch(() => false)) {
+        pasos.push("reposo narrado");
+        await narrada.click();
+        await page.getByTestId("listo-final").click();
+        continue;
+      }
+      let hecho = false;
+      for (const b of ["golpe-nose", "otros-no", "paso-listo", "terreno-liso"]) {
+        const x = page.getByTestId(b);
+        if (await x.isVisible().catch(() => false)) {
+          pasos.push(b);
+          await x.click();
+          hecho = true;
+          break;
+        }
+      }
+      if (!hecho) await page.waitForTimeout(1500);
     }
     fila.pasos = pasos;
+    // Los dos reposos los dice la narración: La escena tiene que haberlos ofrecido.
+    expect(
+      pasos.filter((x) => x === "reposo narrado"),
+      pasos.join(" · "),
+    ).toHaveLength(2);
     await foto(page, `motociclista-caso${n}-escena`);
     await irAPaso(page, 4);
     const rec = page.getByTestId("reconstruir");
     if (await rec.isVisible().catch(() => false)) await rec.click();
     const cifra = page.getByTestId("cifra-reconstruccion");
     await expect(cifra).toBeVisible({ timeout: 240_000 });
-    fila.cifra = (await cifra.innerText()).replace(/\s+/g, " ").slice(0, 600);
+    fila.cifra = (await sinNoCuadra(page)).slice(0, 600);
     await foto(page, `motociclista-caso${n}-reconstruccion`);
     if (process.env.CROQUIS_SIN_3D === "1") {
       filas.push(fila);
       return;
     }
     fila.gpu = await en3d(page);
+    // El motociclista: en el Resultado, ligado a su moto, montado y proyectado; en la escena que recibe
+    // Unity, con su posición final narrada (12 m en el caso 5, 6 m en el 7).
+    const caso = await casoEnUnity(page);
+    expect(caso, "Unity debe recibir el caso").not.toBeNull();
+    const moto = caso!.resultado.vehiculos?.find((v) =>
+      (caso!.resultado.personas ?? []).some((p) => p.vehiculo_id === v.id),
+    );
+    const piloto = (caso!.resultado.personas ?? []).find((p) => p.rol === "motociclista");
+    expect(piloto, "el motociclista debe estar en el Resultado").toBeDefined();
+    expect(piloto!.vehiculo_id, "ligado a su moto").toBe(moto?.id);
+    expect((piloto!.fases ?? []).map((f) => f.fase)).toEqual(
+      expect.arrayContaining(["montado", "vuelo"]),
+    );
+    const enEscena = (caso!.escena.personas ?? []).find((p) => p.id === piloto!.id);
+    expect(enEscena?.posicion_final, "con su posición final narrada").toBeDefined();
+    fila.motociclista = { id: piloto!.id, fases: (piloto!.fases ?? []).map((f) => f.fase) };
     await page.getByRole("button", { name: "Ir al impacto" }).click();
     await page.waitForTimeout(2500);
     await foto(page, `motociclista-caso${n}-3d-impacto`);

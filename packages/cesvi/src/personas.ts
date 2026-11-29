@@ -8,7 +8,8 @@
  * (`impacto_vehiculo_persona`, `packages/solver-ts/src/pedestrian.ts`).
  */
 import type { Expediente } from "./corpus";
-import { enMetros } from "./geo";
+import { avanzar, distanciaM, enMetros, rumboDeg } from "./geo";
+import { distanciaDelMotociclista } from "./searle";
 
 export type PersonaExpediente = NonNullable<Expediente["personas"]>[number];
 export type RolPersona = PersonaExpediente["rol"];
@@ -148,4 +149,79 @@ export function personaDelAtropello(e: Expediente): PersonaExpediente | null {
   if (con) return lista.find((p) => p.id === con.persona)!;
   const contraPersona = impactos.find((i) => i.objeto_fijo && OBJETO_PERSONA.test(i.objeto_fijo));
   return contraPersona ? lista[0]! : null;
+}
+
+/** Las clases de dos ruedas que llevan a su ocupante encima, y su rol. */
+const OCUPANTE_DE_CLASE: Record<string, "motociclista" | "ciclista"> = {
+  motocicleta: "motociclista",
+  scooter: "motociclista",
+  bicicleta: "ciclista",
+};
+
+/**
+ * Los metros a los que quedó el motociclista: «el motociclista quedó a 12 m del punto de impacto»
+ * (`distanciaDelMotociclista`, la misma que usa Searle) o la forma elíptica «la motocicleta quedó
+ * tendida a 3 m del punto de impacto…, y el motociclista a 6 m» (caso 7 de la demo). Solo para dónde
+ * dibujarlo: el contraste de Searle sigue con la forma completa.
+ */
+export function metrosDelMotociclista(narracion: string | null | undefined): number | null {
+  const completa = distanciaDelMotociclista(narracion);
+  if (completa !== null || !narracion) return completa;
+  const m =
+    /\b(?:el|la)\s+(?:motociclista|ciclista|conductor(?:a)?\s+de\s+la\s+moto(?:cicleta)?)\s+a\s+(?:unos\s+|aproximadamente\s+)?(\d{1,3}(?:[.,]\d+)?)\s*m(?:etros?)?\b/i.exec(
+      narracion,
+    );
+  const n = m ? Number(m[1]!.replace(",", ".")) : NaN;
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/** El id del ocupante de una moto o una bici: «motociclista-v2», «ciclista-v1». */
+export const idOcupante = (rol: "motociclista" | "ciclista", vehiculo: string) =>
+  `${rol}-${vehiculo.toLowerCase()}`.slice(0, 40);
+
+/**
+ * El ocupante de cada moto, scooter o bicicleta del choque (René, 2026-11-29: «toda moto con ocupante
+ * lleva su motociclista»; los casos 5 y 7 de la demo se veían en el 3D sin piloto). Va montado en la
+ * pose del choque de su vehículo y, si la narración dice dónde quedó («el motociclista quedó a 12 m
+ * del punto de impacto»), ahí: esos metros desde el punto de impacto, hacia donde quedó su vehículo
+ * (supuesto; si el vehículo no tiene posición final, hacia donde iba). Sin eso, sin `final`: el 3D lo
+ * deja junto a la moto como supuesto visible. Es un supuesto de Croquis (`fuente: "supuesto"`): el que
+ * coloca o corrige el perito no se toca. No cambia el cálculo de los vehículos: el solver lo monta en su
+ * moto y lo proyecta (F5), y su posición final no es evidencia.
+ *
+ * Con `narracion`, los supuestos se vuelven a calcular (La escena, en cada cambio); con `null`, solo se
+ * agregan los que faltan (la escena del solver de un caso guardado).
+ */
+export function conMotociclistas(e: Expediente, narracion: string | null): Expediente {
+  const evidencia = e.versiones?.find((v) => v.tipo === "evidencia");
+  const posiciones = evidencia?.posiciones ?? [];
+  const antes = e.personas ?? [];
+  const personas =
+    narracion !== null ? antes.filter((p) => !(p.vehiculo && p.fuente === "supuesto")) : [...antes];
+  const metros = metrosDelMotociclista(narracion);
+  for (const v of e.vehiculos) {
+    const rol = OCUPANTE_DE_CLASE[v.clase ?? ""];
+    if (!rol || personas.some((p) => p.vehiculo === v.id)) continue;
+    const imp = posiciones.find((p) => p.vehiculo === v.id && p.fase === "impacto");
+    if (!imp) continue;
+    const fin = posiciones.find((p) => p.vehiculo === v.id && p.fase === "final");
+    const desde = [imp.punto.lon, imp.punto.lat] as const;
+    const hacia =
+      fin && distanciaM(desde, [fin.punto.lon, fin.punto.lat]) > 0.5
+        ? rumboDeg(desde, [fin.punto.lon, fin.punto.lat])
+        : (imp.rumbo ?? 0);
+    const final = metros !== null && rol === "motociclista" ? avanzar(desde, hacia, metros) : null;
+    const rumbo = imp.rumbo === undefined ? undefined : ((imp.rumbo % 360) + 360) % 360;
+    personas.push({
+      id: idOcupante(rol, v.id),
+      rol,
+      vehiculo: v.id,
+      punto: { lat: imp.punto.lat, lon: imp.punto.lon },
+      ...(rumbo !== undefined ? { rumbo_deg: rumbo } : {}),
+      ...(final ? { final: { lat: final[1], lon: final[0] } } : {}),
+      fuente: "supuesto",
+    });
+  }
+  if (JSON.stringify(personas) === JSON.stringify(antes)) return e;
+  return { ...e, personas };
 }
