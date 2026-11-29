@@ -8,7 +8,7 @@
     "commit":  "082c97d2dda9c38f9c3a0da13fb3369c3a4909f1",
     "rama_del_repositorio":  "release/t14",
     "archivos_con_cambios":  0,
-    "duracion_min":  0.7,
+    "duracion_min":  3.3,
     "equipo":  {
                    "tarjetas_de_video":  [
                                              "Intel(R) UHD Graphics",
@@ -67,6 +67,15 @@
                       "paso":  "preparar",
                       "estado":  "ok",
                       "minutos":  0.5,
+                      "codigo":  0,
+                      "disco_libre_gb_antes":  796.6,
+                      "disco_libre_gb_despues":  796.6
+                  },
+                  {
+                      "grupo":  "tanda",
+                      "paso":  "humo",
+                      "estado":  "ok",
+                      "minutos":  2.5,
                       "codigo":  0,
                       "disco_libre_gb_antes":  796.6,
                       "disco_libre_gb_despues":  796.6
