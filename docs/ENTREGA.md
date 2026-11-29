@@ -2,6 +2,17 @@
 
 Para el equipo, a partir del 29 de noviembre de 2026, ya sin Claude Code. Dice cómo está armado Croquis, cómo se corre y se publica cada parte, y qué queda pendiente. Cada afirmación lleva el archivo de donde sale. Si este documento contradice al código o a `eval/results/`, manda el código y se corrige este documento.
 
+## 0. Dónde quedó todo (2026-11-28, noche)
+
+- **La tanda 14** salió completa y en verde, en 13.3 min, fijada a `082c97d2` (main a5215364 con el build `db3ecf500908643f`). Así salió cada paso (`resultados/t14-visor/2026-11-28-msi-k47/corrida.json` en la rama `resultados/t14-visor-2026-11-28-msi-k47`):
+  - `final-unity`: los 6 casos ([`t14/final_unity.json`](../eval/results/t14/final_unity.json));
+  - el ensayo: sin errores;
+  - «comparar»: AXA y los cinco ejemplos iguales al índice ([`t14-visor/comparacion.json`](../eval/results/t14-visor/comparacion.json));
+  - **el video en la tarjeta integrada** (Intel UHD de la laptop con la RTX, en Chrome): 42.8 s en «Rápido» y 38.9 s en «Máxima calidad», para 13.23 s de video a 1920×1080 ([`t14/video_medicion.jsonl`](../eval/results/t14/video_medicion.jsonl)). En la t13 el mismo paso no terminó en 60 min; lo arregló #441.
+- **El build `db3ecf50` se publicó (#451) y se regresó (#452).** `verificar-produccion` dio ok en el manifiesto, el 3D (29.1 s), el «Reposo medido», «Automática», las etiquetas (un letrero de versión; en el 2D, 11 etiquetas sin encimarse) y las seis cifras. Falló el video: «El 3D no dibujó ningún cuadro» ([`verificar-2026-11-29T02-55-17.json`](../eval/results/verif-produccion/verificar-2026-11-29T02-55-17.json)). Por la regla de René, producción volvió al build `9b485d05` mientras él decide.
+  - Lo más probable es que la falla sea del entorno de la prueba y no del build: el script corre el Chromium de Playwright sin ventana, en la laptop de 8 GB, y la t14 midió el video en Chrome con ventana (`--headed`) y en este mismo build tardó 42.8 s. Con el build anterior, en esa misma laptop, el video tampoco terminó en 15 min (2026-11-28, `verificar-2026-11-29T01-14-12.json`).
+  - Para volver a publicar: un PR con `git revert` del commit de #452 (el build sigue en Blob), y `verificar-produccion` con el video en Chrome con ventana.
+
 ## 1. Cómo está armado
 
 | Parte                               | Qué es                                                                                                                                                                                                                                                              | Dónde                                                                                                                                                         |
@@ -153,6 +164,7 @@ Lo que ya sabemos de cada uno. El detalle está en `docs/PROGRESS.md`, sección 
 - **Colonias con SEPOMEX e INEGI.** Cuando las mismas dos calles se cruzan en varios lugares, la app ordena por «centro» o por la colonia si OSM la tiene; si no, lo dice y el perito elige (#388). Falta el catálogo de colonias por código postal de SEPOMEX o el Marco Geoestadístico del INEGI, registrado en `data/SOURCES.md`.
 - **El 3D por partes.** El arranque del 3D de Unity se midió por partes el 2026-11-16 (`docs/ESTADO.md`, «El arranque del 3D de Unity, por partes»). Las ramas `perf/unity-armado-por-partes` y `perf/unity-armado-por-partes-v2`, para armar la escena por partes y que la página no se trabe más de 100 ms, no se fusionaron. Un cambio así requiere compilar Unity.
 - **El repo nuevo.** No hay nada escrito en este repositorio sobre la mudanza: René tiene que decir a dónde va y qué se lleva. Lo que sí está decidido: el repositorio es público ([auditoría del 2026-11-15](auditoria/2026-11-15-fable.md)), los lotes crudos de CESVI no van en git, y los builds de Unity viven en releases y en Blob, no en el árbol.
+- **El poste: dos soluciones casi iguales.** El navegador muestra 50 km/h (47–52), la cifra publicada, y la tabla sin navegador da 53 (48–59): cada uno elige una de las dos soluciones que encuentra el solver (README, «Límites»). Falta ver por qué eligen distinto: quizá un desempate que depende de dónde corre el Monte Carlo (en otro worker en el navegador, en el mismo hilo en Node).
 - **Del ensayo en seco del 2026-11-28** ([`docs/progress/W.md`](progress/W.md)):
   - En el caso 2 (árbol en Paseo de los Matlatzincas), La escena pone el choque en el entronque con Tollocan. En OSM la calle es «Paseo Matlazincas», sin la «t», el entronque tiene tramos de un solo sentido y el Jetta acaba llegando por Tollocan. Ahí conviene que el perito marque el choque a mano.
   - En el caso 7, Lerdo de Tejada es de un solo sentido hacia el oeste en OSM. La narración (la moto le pega con el frente al costado derecho del Versa) pide que el Versa vaya al este.
