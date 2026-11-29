@@ -128,6 +128,9 @@ TWO_WHEEL_CLASSES = frozenset({"motocicleta", "scooter", "bicicleta"})
 RIDER_ROLES = frozenset({"motociclista", "ciclista"})
 # Altura del centro de masa del jinete sentado: asiento (≈ 0.8 m en moto) más ≈ 0.25 m de torso.
 RIDER_CG_HEIGHT_M = {"motocicleta": 1.05, "scooter": 1.0, "bicicleta": 1.15}
+# Cuánto va el jinete detrás del centro de su vehículo, en el asiento (m; supuesto, René,
+# 2026-11-29): solo cambia dónde se dibuja montado; la proyección sale del centro del vehículo.
+RIDER_SEAT_BACK_M = {"motocicleta": 0.3, "scooter": 0.25, "bicicleta": 0.25}
 # El jinete no va sujeto: sale con la velocidad de su vehículo al impacto por este factor
 # (pierde parte al golpear el otro vehículo); supuesto con el mismo rango que el de peatón.
 RIDER_PROJECTION_FACTOR = 0.9
@@ -239,6 +242,7 @@ class ThrowInfo:
     mu: float
     kind: str  # "peaton" | "jinete"
     vehicle_id: str | None = None
+    seat_back_m: float = 0.0  # el jinete: detrás del centro de su vehículo mientras va montado
 
 
 @dataclass
@@ -1617,7 +1621,16 @@ def reconstruct(
                     f"la persona que iba en el vehículo {m.rol}",
                 )
                 throws.append(
-                    ThrowInfo(rid, out_r, (s_m.x, s_m.y), launch_r, mu_body.nominal, "jinete", m.id)
+                    ThrowInfo(
+                        rid,
+                        out_r,
+                        (s_m.x, s_m.y),
+                        launch_r,
+                        mu_body.nominal,
+                        "jinete",
+                        m.id,
+                        RIDER_SEAT_BACK_M.get(m.clase, 0.3),
+                    )
                 )
                 eventos_out.append(
                     EventOutcome(
@@ -2085,7 +2098,7 @@ def reconstruct(
             }
         else:
             assert th.vehicle_id is not None
-            ride_track(track, pre[th.vehicle_id], out.cg_height_m)
+            ride_track(track, pre[th.vehicle_id], out.cg_height_m, th.seat_back_m)
         kin = throw_track(
             track,
             th.origin,

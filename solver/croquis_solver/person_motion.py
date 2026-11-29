@@ -135,12 +135,23 @@ def straight_walk_track(
     track.add_phase("caminando" if speed > 0 else "de_pie", t_begin, t_end)
 
 
-def ride_track(track: PersonTrack, vehicle: Trajectory, cg_height: float) -> None:
-    """Va montado en su vehículo: sigue su trayectoria previa al impacto (hasta t = 0)."""
+def ride_track(
+    track: PersonTrack, vehicle: Trajectory, cg_height: float, seat_back_m: float = 0.0
+) -> None:
+    """Va montado en su vehículo: sigue su trayectoria previa al impacto (hasta t = 0),
+    sentado `seat_back_m` metros detrás del centro del vehículo, sobre su rumbo (el asiento;
+    René, 2026-11-29: en el centro, el 3D lo sentaba sobre el manubrio)."""
     if len(vehicle) == 0:
         return
     for i in range(len(vehicle)):
-        track.append(vehicle.t[i], vehicle.x[i], vehicle.y[i], cg_height, vehicle.yaw[i])
+        yaw = vehicle.yaw[i]
+        track.append(
+            vehicle.t[i],
+            vehicle.x[i] - seat_back_m * math.cos(yaw),
+            vehicle.y[i] - seat_back_m * math.sin(yaw),
+            cg_height,
+            yaw,
+        )
     track.add_phase("montado", vehicle.t[0], vehicle.t[-1])
 
 

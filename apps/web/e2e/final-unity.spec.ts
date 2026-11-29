@@ -478,6 +478,16 @@ for (const n of [5, 7])
     const enEscena = (caso!.escena.personas ?? []).find((p) => p.id === piloto!.id);
     expect(enEscena?.posicion_final, "con su posición final narrada").toBeDefined();
     fila.motociclista = { id: piloto!.id, fases: (piloto!.fases ?? []).map((f) => f.fase) };
+    // El piloto en el asiento, antes del impacto, con la cámara «Motociclista» (René, 2026-11-29: en el
+    // centro de la moto se veía sentado sobre el manubrio).
+    const camPiloto = page.getByTestId(`camara-persona:${piloto!.id}`);
+    await expect(camPiloto, "la cámara «Motociclista»").toBeVisible({ timeout: 10_000 });
+    await camPiloto.click();
+    const reproducir = page.getByTestId("reproducir-unity");
+    if ((await reproducir.getAttribute("aria-label")) === "Pausar") await reproducir.click();
+    await page.getByTestId("tiempo-unity").fill("-0.8");
+    await page.waitForTimeout(2500);
+    await foto(page, `motociclista-caso${n}-3d-piloto-en-el-asiento`);
     await page.getByRole("button", { name: "Ir al impacto" }).click();
     await page.waitForTimeout(2500);
     await foto(page, `motociclista-caso${n}-3d-impacto`);
