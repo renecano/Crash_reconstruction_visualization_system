@@ -4,22 +4,58 @@ Para el equipo, a partir del 29 de noviembre de 2026, ya sin Claude Code. Dice c
 
 ## 0. Dónde quedó todo (2026-11-29)
 
-- **La tanda 14** salió completa y en verde, en 13.3 min, fijada a `082c97d2` (main a5215364 con el build `db3ecf500908643f`). Así salió cada paso (`resultados/t14-visor/2026-11-28-msi-k47/corrida.json` en la rama `resultados/t14-visor-2026-11-28-msi-k47`):
-  - `final-unity`: los 6 casos ([`t14/final_unity.json`](../eval/results/t14/final_unity.json));
+**La versión de la demo está congelada** en la etiqueta `demo-cesvi-2026-11-29` (sección 0.1).
+
+- **La verificación final de producción salió toda ok** (2026-11-29, con todo lo de este día ya en la web y el build `db3ecf500908643f`; [`verificar-2026-11-29T21-57-07.json`](../eval/results/verif-produccion/verificar-2026-11-29T21-57-07.json)):
+  - el manifiesto y sus cuatro archivos en Blob, con el puente 1.5.0;
+  - el 3D, que cargó en 17.8 s;
+  - el «Reposo medido» y «Automática» en la barra de cámara;
+  - un letrero de versión en el 3D y, en el 2D, 11 etiquetas sin encimarse;
+  - el video: en 120 s, de 1920×1080 y 13.2 s, en la Intel UHD de la laptop de 8 GB;
+  - AXA y los cinco ejemplos, iguales al índice: AXA 57 (55–79), crucero 20 (1–27), alcance 53 (44–53), carambola 24 (20–32), reversa 20 (17–26) y poste 50 (47–52).
+- **La tanda 15** (fijada a `2453a199`) probó que el motociclista llega a Unity y que el caso 5 ya no dice «no cuadra» en el navegador (#457). El motociclista llegó al 3D en el caso 5. Salió `final-unity` 4/6, en 18.1 min, y «comparar» en rojo (rama `resultados/t15-visor-2026-11-29-msi-k47`):
+  - el caso 7 se quedó 15 min en La escena sin terminar. En la laptop de 8 GB, con la lectura grabada, termina en 1–2 min y no aparece ninguna pregunta sin contestar: no se reprodujo. La prueba ahora falla en 30 s y dice qué pide La escena (#459);
+  - «daños y entorno» buscaba la cámara por la letra (`camaras-de-V1`) y no por el id de la escena (`camaras-de-veh-a`). Era la prueba: la cámara del daño de cada vehículo existe (#459);
+  - «comparar» buscaba la tanda nueva en el `tandas.json` del commit fijado, que todavía no la tenía (#459).
+- **La tanda 16 salió completa y en verde**, fijada a `80a6e15c` con el build `db3ecf50` (rama `resultados/t16-visor-2026-11-29-msi-k47`, `corrida.json`):
+  - `final-unity`: 6 de 6, en 5.1 min, con la foto del piloto en el asiento;
   - el ensayo: sin errores;
-  - «comparar»: AXA y los cinco ejemplos iguales al índice ([`t14-visor/comparacion.json`](../eval/results/t14-visor/comparacion.json));
-  - **el video en la tarjeta integrada** (Intel UHD de la laptop con la RTX, en Chrome): 42.8 s en «Rápido» y 38.9 s en «Máxima calidad», para 13.23 s de video a 1920×1080 ([`t14/video_medicion.jsonl`](../eval/results/t14/video_medicion.jsonl)). En la t13 el mismo paso no terminó en 60 min; lo arregló #441.
-- **El build publicado es `db3ecf500908643f`** (desde el 2026-11-29, #455). La primera vez se publicó (#451) y se regresó (#452), porque `verificar-produccion` falló en el video con «El 3D no dibujó ningún cuadro» ([`verificar-2026-11-29T02-55-17.json`](../eval/results/verif-produccion/verificar-2026-11-29T02-55-17.json)). La causa era el entorno de la prueba: el Chromium de Playwright sin ventana.
-  - Desde #454 el script usa el Chrome instalado y con ventana, como la tanda. Con eso, el video del build que estaba publicado (`9b485d05`) se descargó en 142 s en la laptop de 8 GB ([`verificar-2026-11-29T14-24-56.json`](../eval/results/verif-produccion/verificar-2026-11-29T14-24-56.json)), y se volvió a publicar `db3ecf50`.
-  - **La verificación completa de `db3ecf50` salió toda ok** ([`verificar-2026-11-29T14-39-13.json`](../eval/results/verif-produccion/verificar-2026-11-29T14-39-13.json)):
-    - el manifiesto y sus cuatro archivos en Blob;
-    - el 3D, que cargó en 22.9 s;
-    - el «Reposo medido»;
-    - «Automática» en la barra de cámara;
-    - las etiquetas: un letrero de versión en el 3D y, en el 2D, 11 etiquetas sin encimarse;
-    - el video: en 192 s, de 1920×1080 y 13.2 s, en la Intel UHD de la laptop de 8 GB;
-    - AXA y los cinco ejemplos, iguales al índice.
+  - «comparar»: «Todo coincide con lo publicado».
+- **Lo que cambió en la app el 2026-11-29** (ninguna cifra publicada cambió):
+  - **La cifra principal es la del vehículo mejor determinado** (#459, `protagonista` en `apps/web/src/lib/reconstruccion-lab.ts`). Sigue siendo la del más rápido, salvo que su rango sea más ancho que su punto medio y otro vehículo esté bien fijado (un rango de menos de la mitad de su punto medio).
+    - En el caso 5 de la demo, la cifra grande es la del camión, 56 km/h (51–57). La moto se muestra con su rango: «la reconstrucción sola no fija su velocidad (entre 28 y 122 km/h)», y la cota de Searle, 35–58 km/h.
+    - AXA y los cinco ejemplos conservan su cifra principal.
+  - **El piloto va en el asiento** (#461). Mientras va montado, va 0.3 m detrás del centro de la moto (0.25 m en scooter y en bici; es un supuesto), en Python y en TS con paridad. La proyección sale del centro, como antes: no cambia ninguna cifra ni la cota de Searle.
+  - **La casilla «Cámara lenta en el impacto» en «Descargar video»** (#460), para cualquier cámara. Va encendida por omisión con «Automática». El letrero «Cámara lenta ×5» sale solo si está encendida, y la estimación de cuánto tarda la sigue.
+  - **El buscador del lugar encuentra solo los casos 2 y 3** de `docs/ronda-final/casos-para-presentar.txt`, con seguridad alta, comprobado en producción (#463, #464):
+    - las narraciones nombran los lugares como OSM: el cruce de Paseo de los Matlatzincas con la Calle San Miguel, sobre la curva, y el de Avenida Tecnológico con Avenida Solidaridad Las Torres;
+    - el buscador acepta «tz» o «z» («Matlazincas» en OSM);
+    - los cuerpos de una avenida a menos de 150 m son un solo cruce (antes, 40 m);
+    - la caché del buscador cambió de clave, para no repetir respuestas viejas.
+
+  En el ensayo en seco con los lugares nuevos, el Jetta del caso 2 da 80 km/h (69–91) y el camión del caso 3, 19 km/h (18–22): las mismas cifras que con el lugar marcado a mano. El detalle está en [`docs/progress/W.md`](progress/W.md).
+
+- **Antes (2026-11-28 y 29, en la mañana).** La tanda 14 salió en verde, en 13.3 min, fijada a `082c97d2`: `final-unity` 6/6, el ensayo sin errores, «comparar» igual al índice y el video en la tarjeta integrada en 42.8 s ([`t14/final_unity.json`](../eval/results/t14/final_unity.json), [`t14/video_medicion.jsonl`](../eval/results/t14/video_medicion.jsonl)).
+  - `db3ecf500908643f` se publicó (#451) y se regresó (#452) porque la verificación corría en el Chromium de Playwright sin ventana, que no le da cuadros al video.
+  - Desde #454 usa el Chrome instalado, y `db3ecf50` se volvió a publicar (#455).
   - El build anterior, `9b485d05`, sigue en Blob para poder revertir (sección 4).
+
+### 0.1. La versión de la demo, congelada
+
+- **La etiqueta `demo-cesvi-2026-11-29`** marca el `main` con el que se presenta a CESVI: la web, el manifiesto con el build `db3ecf500908643f` y este documento.
+- **De ahí no se cambia nada hasta después de la demo.** Ni fusiones a `main`, ni un manifiesto nuevo, ni tandas nuevas. Lo que se encuentre se anota en la sección 8.
+- **Si alguien rompe algo**, se vuelve a esa versión:
+  - **La demo local:** `git fetch --tags` y `git checkout demo-cesvi-2026-11-29`. Luego, `tools/demo-local/demo-local.ps1` (sección 3, paso 4), que toma el build del release de GitHub `visor-web-db3ecf500908643f`, no de Blob.
+  - **Producción** (producción es `main`): un PR que deje el árbol de `main` igual al de la etiqueta, fusionado con CI en verde. Nunca `push --force`. Con el repo al día:
+    ```
+    git checkout -b revertir-a-la-demo origin/main
+    git rm -r -q .
+    git checkout demo-cesvi-2026-11-29 -- .
+    git commit -m "revert: back to demo-cesvi-2026-11-29"
+    git diff demo-cesvi-2026-11-29 --stat   # debe salir vacío
+    ```
+  - **Comprobarlo:** `node tools/verificar-produccion.mjs --huella db3ecf500908643f --tope-video 30` debe salir toda ok, como en la sección 0.
+  - Si solo se rompió el 3D por un manifiesto nuevo, basta con revertir el manifiesto (sección 4).
 
 ## 1. Cómo está armado
 
@@ -61,7 +97,7 @@ Una tanda es lo pesado que no cabe en CI. Se corre en la computadora del colabor
 - **Leer los resultados.** En la rama de resultados:
   - `resultados/<tanda>/<fecha>-<equipo>/corrida.json` dice el estado y los minutos de cada paso, el equipo y si su Unity coincide con el del proyecto. En la t13, el colaborador tenía Unity 6000.6.10f1 y el proyecto pide 6000.3.28f1.
   - `tanda-NN-<paso>.log` es la salida de cada paso.
-  - Lo que mide cada paso queda en `eval/results/<tanda>/`.
+  - Lo que mide cada paso queda en `eval/results/<tanda>/` y las capturas en su carpeta (`docs/cesvi/ronda-4/evidencia/<tanda>-…`), pero **en la computadora del colaborador**: hoy la tanda sube a su rama solo `corrida.json` y los registros (sección 8).
   - El paso «comparar» (`node eval/tanda_comparar.mjs --tanda <tanda>`) compara los cinco ejemplos y AXA con el índice, con una tolerancia de ±1 km/h por la precisión de los toques en el mapa, y deja `eval/results/<tanda>/comparacion.json`. Sale con 1 si algo no coincide.
   - Con varios equipos en la misma tanda: `node tools/colaborador/revisar.mjs <tanda> [fecha]`.
 - **Las capturas de AXA no salen de la computadora** (las carpetas «privadas» de la tanda se comprimen ahí). Ver la sección 7.
@@ -174,8 +210,9 @@ Lo que ya sabemos de cada uno. El detalle está en `docs/PROGRESS.md`, sección 
 - **Colonias con SEPOMEX e INEGI.** Cuando las mismas dos calles se cruzan en varios lugares, la app ordena por «centro» o por la colonia si OSM la tiene; si no, lo dice y el perito elige (#388). Falta el catálogo de colonias por código postal de SEPOMEX o el Marco Geoestadístico del INEGI, registrado en `data/SOURCES.md`.
 - **El 3D por partes.** El arranque del 3D de Unity se midió por partes el 2026-11-16 (`docs/ESTADO.md`, «El arranque del 3D de Unity, por partes»). Las ramas `perf/unity-armado-por-partes` y `perf/unity-armado-por-partes-v2`, para armar la escena por partes y que la página no se trabe más de 100 ms, no se fusionaron. Un cambio así requiere compilar Unity.
 - **El repo nuevo.** No hay nada escrito en este repositorio sobre la mudanza: René tiene que decir a dónde va y qué se lleva. Lo que sí está decidido: el repositorio es público ([auditoría del 2026-11-15](auditoria/2026-11-15-fable.md)), los lotes crudos de CESVI no van en git, y los builds de Unity viven en releases y en Blob, no en el árbol.
+- **Que las tandas suban sus resultados completos.** Hoy suben a su rama `resultados/…` solo `corrida.json` y los registros de cada paso. Los JSON de `eval/results/<tanda>/` y las capturas se quedan en la computadora del colaborador. Hay que agregarlos a lo que sube `tools/colaborador/tanda.ps1`, sin las carpetas «privadas» de AXA (sección 7).
 - **Interruptor de la cámara lenta en el 3D en vivo.** Unity ya tiene `VisorCaso.EnfasisActivo`; falta un mensaje del puente que lo cambie y un botón en la barra de reproducción. Requiere recompilar Unity. (En el video ya hay una casilla «Cámara lenta en el impacto» para cualquier cámara, desde el 2026-11-29.)
 - **El poste: dos soluciones casi iguales.** El navegador muestra 50 km/h (47–52), la cifra publicada, y la tabla sin navegador da 53 (48–59): cada uno elige una de las dos soluciones que encuentra el solver (README, «Límites»). Falta ver por qué eligen distinto: quizá un desempate que depende de dónde corre el Monte Carlo (en otro worker en el navegador, en el mismo hilo en Node).
 - **Del ensayo en seco del 2026-11-28** ([`docs/progress/W.md`](progress/W.md)):
-  - En el caso 2 (árbol en Paseo de los Matlatzincas), La escena pone el choque en el entronque con Tollocan. En OSM la calle es «Paseo Matlazincas», sin la «t», el entronque tiene tramos de un solo sentido y el Jetta acaba llegando por Tollocan. Ahí conviene que el perito marque el choque a mano.
+  - El caso 2 (árbol en Paseo de los Matlatzincas) ya no cae en el entronque con Tollocan: desde el 2026-11-29 la narración nombra el cruce con la Calle San Miguel y el buscador lo encuentra solo (sección 0). Quedan dos cosas: los límites dicen que la curva se reconstruye en recta («no se conoce el trazo de la curva»), y La escena pone el árbol en la orilla derecha, aunque la narración dice que el auto salió por el costado exterior de una curva a la derecha.
   - En el caso 7, Lerdo de Tejada es de un solo sentido hacia el oeste en OSM. La narración (la moto le pega con el frente al costado derecho del Versa) pide que el Versa vaya al este.
