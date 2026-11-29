@@ -494,9 +494,10 @@ describe("el límite de la vía por donde circulaba (René, 2026-11-23)", () => 
 
   it("con «claseDeSuNombre», cada vehículo toma la clase de SU vía, no la del lugar completo (René, 2026-11-26)", () => {
     // El crucero: «calle Azucena esquina con Avenida del Árbol», las dos sin límite publicado.
+    // Sin clase en OpenStreetMap: el nombre es el último recurso (René, 2026-11-29).
     const crucero: Calle[] = [
-      { ...calles[0]!, nombre: "Avenida del Árbol", tipo: "tertiary", maxspeed: undefined },
-      { ...calles[1]!, nombre: "Calle Azucena", tipo: "residential" },
+      { ...calles[0]!, nombre: "Avenida del Árbol", tipo: undefined, maxspeed: undefined },
+      { ...calles[1]!, nombre: "Calle Azucena", tipo: undefined },
     ];
     const lugarCrucero = "crucero de la calle Azucena esquina con Avenida del Árbol";
     // El que circulaba por la calle Azucena (norte–sur): 30 km/h, de «calle», con su nombre.
@@ -511,15 +512,46 @@ describe("el límite de la vía por donde circulaba (René, 2026-11-23)", () => 
     expect(limiteEnElChoque(crucero, C, { rumbo: 0, lugar: lugarCrucero })!.kmh).toBe(50);
   });
 
-  it("la vía narrada sin límite en el mapa toma la clase del lugar narrado, no la del tipo de OpenStreetMap", () => {
-    // Así está Tollocan en OpenStreetMap junto al árbol: «secondary» y sin maxspeed.
+  it("sin maxspeed, la clase de OpenStreetMap va antes que el nombre (René, 2026-11-29)", () => {
+    // Tollocan junto al árbol: «secondary» y sin maxspeed. Antes (2026-11-23) tomaba «avenida» del lugar
+    // narrado; desde el 2026-11-29 manda la clase de OSM y el nombre es el último recurso.
     const sinLimite = calles.map((c) =>
       c.id === 1 ? { ...c, tipo: "secondary", maxspeed: undefined } : c,
     );
     expect(limiteEnElChoque(sinLimite, C, { rumbo: 270, lugar })).toMatchObject({
-      kmh: 50,
-      fuente: expect.stringContaining("avenidas primarias"),
+      kmh: 30,
+      fuente: expect.stringContaining("Paseo Tollocan"),
     });
+  });
+
+  it("Matlatzincas: la troncal por la que circulaba, no la transversal ni la palabra «Calle» (René, 2026-11-29)", () => {
+    // Así están en OSM: «Calle Paseo Matlazincas» (trunk, sin maxspeed, norte–sur) y la Calle San
+    // Miguel (residential, oriente–poniente), que es la única que el lugar nombra igual que el mapa.
+    const matla: Calle[] = [
+      {
+        ...calles[1]!,
+        id: 7,
+        nombre: "Calle Paseo Matlazincas",
+        tipo: "trunk",
+        maxspeed: undefined,
+      },
+      {
+        ...calles[0]!,
+        id: 8,
+        nombre: "Calle San Miguel",
+        tipo: "residential",
+        maxspeed: undefined,
+      },
+    ];
+    const lugarMatla = "Paseo de los Matlatzincas, a la altura de su cruce con la Calle San Miguel";
+    for (const claseDeSuNombre of [false, true]) {
+      const l = limiteEnElChoque(matla, C, { rumbo: 180, lugar: lugarMatla, claseDeSuNombre })!;
+      expect(l.kmh).toBe(50);
+      expect(l.fuente).toContain("avenidas primarias");
+      expect(l.fuente).toContain("Calle Paseo Matlazincas");
+      expect(l.fuente).not.toContain("San Miguel");
+      expect(l.fuente).not.toContain("«Calle»");
+    }
   });
 
   it("si el vehículo iba por la otra calle nombrada, esa", () => {

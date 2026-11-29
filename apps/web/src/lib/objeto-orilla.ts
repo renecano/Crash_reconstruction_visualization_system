@@ -17,6 +17,7 @@ import {
 import { viaWidthM } from "@croquis/scene-schema";
 import {
   ajustarACalle,
+  calzadaDeSuSentido,
   normalizar,
   poseDe,
   sobreCalle,
@@ -53,6 +54,20 @@ function sobreAlgunaCalzada(calles: readonly Calle[], p: Punto, holgura = 0.2): 
   return calles.some((c) => sobreCalle(c, p).distancia < anchoComoEl3d(c) / 2 + holgura);
 }
 
+/**
+ * A cuántos metros de la orilla dice la narración que estaba el objeto («ubicado a 3 m de la orilla
+ * del camino»), o null. René, 2026-11-29.
+ */
+export function distanciaDeLaOrilla(narracion: string | null): number | null {
+  if (!narracion) return null;
+  const m =
+    /\ba\s+(?:unos\s+|aproximadamente\s+)?(\d{1,2}(?:[.,]\d+)?)\s*(?:m|metros?)\b\.?\s+(?:de\s+la\s+(?:orilla|guarnici[oó]n|banqueta|cuneta|acera)|del\s+(?:camino|arroyo|borde|acotamiento|carril))/i.exec(
+      narracion,
+    );
+  const d = m ? Number(m[1]!.replace(",", ".")) : NaN;
+  return Number.isFinite(d) && d > 0 && d <= 30 ? d : null;
+}
+
 /** La narración dice que el objeto estaba sobre la calle: no se lleva a la orilla. */
 export const EN_EL_CARRIL =
   /en\s+medio\s+de\s+(?:la|el)\s+(?:calle|carril|arroyo|v[ií]a|carretera|avenida)|sobre\s+(?:el|la)\s+(?:carril|arroyo|superficie\s+de\s+rodamiento)|ca[ií]do\s+sobre\s+(?:la|el)\s+(?:calle|carril|v[ií]a)/i;
@@ -76,8 +91,13 @@ export interface Orilla {
 }
 
 /** De qué lado estaba el objeto, según la narración. */
-export function ladoDeLaOrilla(narracion: string | null): Orilla | null {
-  if (!narracion) return null;
+export function ladoDeLaOrilla(narracion0: string | null): Orilla | null {
+  if (!narracion0) return null;
+  // «Una curva hacia la derecha» dice cómo es la curva, no por dónde salió el vehículo (René,
+  // 2026-11-29: el árbol del caso 2 iba en la orilla derecha porque esa era la primera mención).
+  const CURVA = /curva\s+(?:hacia\s+|a\s+)(?:la\s+|su\s+)?(derecha|izquierda)/i;
+  const curva = CURVA.exec(narracion0);
+  const narracion = narracion0.replace(new RegExp(CURVA.source, "gi"), "curva");
   const m =
     /(?:[^.;]{0,80}\b(?:hacia|a|por|sobre|en)\s+(?:la|su)\s+(?:orilla\s+|acera\s+|banqueta\s+)?(derecha|izquierda)\b[^.;]{0,40})|(?:[^.;]{0,80}\blado\s+(derecho|izquierdo)\b[^.;]{0,40})/i.exec(
       narracion,
@@ -86,6 +106,14 @@ export function ladoDeLaOrilla(narracion: string | null): Orilla | null {
     const lado = /derech/i.test(m[1] ?? m[2] ?? "") ? "derecha" : "izquierda";
     return { lado, cita: m[0].trim() };
   }
+  // «Por el costado exterior de la curva»: el lado contrario al de la curva.
+  const exterior =
+    /[^.;]{0,60}\b(?:exterior|externo|de\s+afuera)\s+de\s+la\s+curva[^.;]{0,20}/i.exec(narracion);
+  if (exterior && curva)
+    return {
+      lado: /derech/i.test(curva[1]!) ? "izquierda" : "derecha",
+      cita: exterior[0].trim(),
+    };
   // El camellón está a la izquierda en una calle con camellón; la banqueta y el acotamiento, a la derecha.
   const c = /[^.;]{0,60}\bcamell[oó]n\b[^.;]{0,30}/i.exec(narracion);
   if (c) return { lado: "izquierda", cita: c[0].trim() };
@@ -106,36 +134,57 @@ export function contraLaOrilla(
   lado: Orilla["lado"];
   cita: string | null;
   calle: string | null;
+  /** Lo que Croquis tuvo que ajustar y el perito debe ver (el objeto en el camellón). */
+  aviso: string | null;
 } | null {
   const imp = [...(e.impactos ?? [])].sort((a, b) => (a.orden ?? 1) - (b.orden ?? 1))[0];
   if (!imp?.objeto_fijo || (imp.vehiculos ?? []).length !== 1) return null;
   if (!esObjetoDeOrilla(imp.objeto_fijo)) return null;
   if (narracion && EN_EL_CARRIL.test(narracion)) return null;
+  const narrada = distanciaDeLaOrilla(narracion);
   const v = String(imp.vehiculos![0]);
   const pose = poseDe(e, v, "impacto");
   const veh = e.vehiculos.find((x) => x.id === v);
   if (!pose || !veh) return null;
-  const sobre = ajustarACalle(calles, pose.punto);
-  if (!sobre) return null;
   const marcha = rumboDeMarcha(e, v, pose.rumbo);
+  const sobre = calzadaDeSuSentido(calles, pose.punto, marcha) ?? ajustarACalle(calles, pose.punto);
+  if (!sobre) return null;
   const cara =
     imp.zonas?.find((z) => z.vehiculo === v)?.zona.cara ??
     (e.danos ?? []).find((d) => d.vehiculo === v && !d.dano_previo)?.zona.cara ??
     "frontal";
   const giro = GIRO_CARA[cara] ?? 0;
-  const narrada = ladoDeLaOrilla(narracion);
+  const ladoNarrado = ladoDeLaOrilla(narracion);
   // Un golpe de lado es contra la orilla de ese lado.
-  const forzado = giro === 90 || giro === -90 || narrada !== null;
+  const forzado = giro === 90 || giro === -90 || ladoNarrado !== null;
   let lado: Orilla["lado"] =
-    giro === 90 ? "derecha" : giro === -90 ? "izquierda" : (narrada?.lado ?? "derecha");
+    giro === 90 ? "derecha" : giro === -90 ? "izquierda" : (ladoNarrado?.lado ?? "derecha");
   // La calle corre en el sentido de la marcha (o el contrario): se toma el que más se le parece.
   const dif = Math.abs(((sobre.rumbo - marcha + 540) % 360) - 180);
   const eje = dif <= 90 ? sobre.rumbo : normalizar(sobre.rumbo + 180);
   // La orilla con el ancho que dibuja el 3D. En un cruce, la orilla de una calle es el arroyo de la
   // otra: el choque se recorre hacia atrás por la calle, de 2 en 2 m, hasta que el objeto quede fuera
   // de toda calzada (hasta 40 m).
-  const fuera = anchoComoEl3d(sobre.calle) / 2 + FUERA_DEL_BORDE_M;
+  const borde = anchoComoEl3d(sobre.calle) / 2;
+  // A la distancia narrada de la orilla, o a la guarnición y medio tronco si no la dice.
+  const fuera = borde + Math.max(FUERA_DEL_BORDE_M, narrada ?? 0);
   const base: LonLat = [sobre.punto.lon, sobre.punto.lat];
+  let aviso: string | null = null;
+  // Del lado narrado hay otra calzada antes de la distancia narrada (un camellón): el objeto va en el
+  // camellón, a la mitad, con aviso (René, 2026-11-29). Null si no hay camellón de ese lado.
+  const enElCamellon = (signo: number): LonLat | null => {
+    if (narrada === null) return null;
+    const lejos = avanzar(base, normalizar(eje + 90 * signo), fuera);
+    if (!sobreAlgunaCalzada(calles, { lon: lejos[0], lat: lejos[1] })) return null;
+    let hasta = borde + FUERA_DEL_BORDE_M;
+    for (let x = hasta; x <= fuera; x += 0.25) {
+      const q = avanzar(base, normalizar(eje + 90 * signo), x);
+      if (sobreAlgunaCalzada(calles, { lon: q[0], lat: q[1] })) break;
+      hasta = x;
+    }
+    if (hasta - borde < 0.8) return null;
+    return avanzar(base, normalizar(eje + 90 * signo), (borde + hasta) / 2 + 0.2);
+  };
   // Si la orilla cae en una calzada paralela (la lateral de una avenida con camellón: «al lado derecho
   // de la avenida», cesvi-ebb5c029a8), el objeto sigue hacia afuera, metro a metro, hasta la banqueta
   // (hasta 20 m más). Solo después se recorre hacia atrás.
@@ -152,8 +201,11 @@ export function contraLaOrilla(
     return { objeto: primero, libre: false, movido: Infinity };
   };
   let s = lado === "derecha" ? 1 : -1;
-  const primera = enLaOrilla(s);
+  const camellon = enElCamellon(s);
+  const primera = camellon ? { objeto: camellon, libre: true, movido: 0 } : enLaOrilla(s);
   let objeto = primera.objeto;
+  if (camellon)
+    aviso = `la narración lo pone a ${String(narrada).replace(".", ",")} m de la orilla, pero de ese lado está el camellón y a esa distancia caería en la calzada contraria: Croquis lo pone en el camellón (muévelo si fue en otro lugar)`;
   // Si nadie dijo el lado y esa orilla es el arroyo de otra calle (una lateral junto a la avenida,
   // revisión de la cadena aud-05), el objeto va en la orilla libre más cercana.
   if (primera.movido > 0 && !forzado) {
@@ -181,8 +233,9 @@ export function contraLaOrilla(
       fuente: "supuesto",
     }),
     lado,
-    cita: lateral ? null : (narrada?.cita ?? null),
+    cita: lateral ? null : (ladoNarrado?.cita ?? null),
     calle: sobre.calle.nombre,
+    aviso,
   };
 }
 
