@@ -10,7 +10,13 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { escenaDeNarracion } from "@croquis/cesvi";
 import { describe, expect, it } from "vitest";
-import { calleDeLlegadaNarrada, callesNarradas, poseDe, type Calle } from "./escena-facil";
+import {
+  calleDeLlegadaNarrada,
+  callesNarradas,
+  cruceNarrado,
+  poseDe,
+  type Calle,
+} from "./escena-facil";
 import { proponerEscena } from "./escena-propuesta";
 import { impactosAColocar } from "./pasos-caso";
 
@@ -54,6 +60,13 @@ describe("el caso 7: cada uno en su calle narrada, aunque no diga «calle»", ()
   it("lee las calles sin tipo de vía: «circulaba sobre Lerdo de Tejada», «sobre Nicolás Bravo de sur a norte»", () => {
     expect(calleDeLlegadaNarrada(grabada.narracion, versa, e.vehiculos)).toBe("Lerdo de Tejada");
     expect(calleDeLlegadaNarrada(grabada.narracion, moto, e.vehiculos)).toBe("Nicolás Bravo");
+    // Hasta el fin de la oración: «sobre Lerdo de Tejada. El vehículo B…» (el buscador de producción
+    // pedía «el cruce de Lerdo de Tejada. El con Nicolás Bravo» y no lo encontraba).
+    expect(callesNarradas(grabada.narracion).map((c) => c.nombre)).toEqual([
+      "Lerdo de Tejada",
+      "Nicolás Bravo",
+    ]);
+    expect(cruceNarrado(grabada.narracion)?.calles).toEqual(["Lerdo de Tejada", "Nicolás Bravo"]);
     // «sobre su carril», «sobre el pavimento mojado»: no son calles.
     expect(
       callesNarradas("El vehículo circulaba sobre su carril y frenó sobre el pavimento mojado."),
