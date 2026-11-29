@@ -146,8 +146,10 @@ const sinAcentos = (s: string) =>
 
 export function cacheKey(c: LugarConsulta): string {
   // v2: desde B5 los resultados traen municipio y estado; los guardados antes no. v3: su precisión
-  // (cruce, calle o zona) y la alcaldía en la Ciudad de México (revisión de la cadena, 2026-11-24).
-  return `croquis:lugar:v3:${normalizar(c.q)}|${normalizar(c.municipio)}|${normalizar(c.estado)}`;
+  // (cruce, calle o zona) y la alcaldía en la Ciudad de México (revisión de la cadena, 2026-11-24). v4:
+  // los cuerpos de una avenida a menos de 150 m son un solo cruce, y «tz» o «z» (2026-11-29): los
+  // guardados antes daban «se cruzan en 2 lugares» por 30 días.
+  return `croquis:lugar:v4:${normalizar(c.q)}|${normalizar(c.municipio)}|${normalizar(c.estado)}`;
 }
 
 // --- Lo que dice el texto --------------------------------------------------------------------------
