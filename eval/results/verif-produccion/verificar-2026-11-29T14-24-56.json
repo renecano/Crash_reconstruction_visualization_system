@@ -1,0 +1,15 @@
+{
+ "fecha": "2026-11-29T14:28:28.097Z",
+ "sitio": "https://croquis-sage.vercel.app",
+ "huella_esperada": "9b485d0574678674",
+ "puntos": {
+  "3d": {
+   "ok": true,
+   "detalle": "cargó en 32.1 s"
+  },
+  "video": {
+   "ok": true,
+   "detalle": "142 s; 1920×1080, 13.2 s de video, 22.7 MB"
+  }
+ }
+}

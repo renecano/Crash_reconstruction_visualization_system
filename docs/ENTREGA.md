@@ -2,16 +2,24 @@
 
 Para el equipo, a partir del 29 de noviembre de 2026, ya sin Claude Code. Dice cómo está armado Croquis, cómo se corre y se publica cada parte, y qué queda pendiente. Cada afirmación lleva el archivo de donde sale. Si este documento contradice al código o a `eval/results/`, manda el código y se corrige este documento.
 
-## 0. Dónde quedó todo (2026-11-28, noche)
+## 0. Dónde quedó todo (2026-11-29)
 
 - **La tanda 14** salió completa y en verde, en 13.3 min, fijada a `082c97d2` (main a5215364 con el build `db3ecf500908643f`). Así salió cada paso (`resultados/t14-visor/2026-11-28-msi-k47/corrida.json` en la rama `resultados/t14-visor-2026-11-28-msi-k47`):
   - `final-unity`: los 6 casos ([`t14/final_unity.json`](../eval/results/t14/final_unity.json));
   - el ensayo: sin errores;
   - «comparar»: AXA y los cinco ejemplos iguales al índice ([`t14-visor/comparacion.json`](../eval/results/t14-visor/comparacion.json));
   - **el video en la tarjeta integrada** (Intel UHD de la laptop con la RTX, en Chrome): 42.8 s en «Rápido» y 38.9 s en «Máxima calidad», para 13.23 s de video a 1920×1080 ([`t14/video_medicion.jsonl`](../eval/results/t14/video_medicion.jsonl)). En la t13 el mismo paso no terminó en 60 min; lo arregló #441.
-- **El build `db3ecf50` se publicó (#451) y se regresó (#452).** `verificar-produccion` dio ok en el manifiesto, el 3D (29.1 s), el «Reposo medido», «Automática», las etiquetas (un letrero de versión; en el 2D, 11 etiquetas sin encimarse) y las seis cifras. Falló el video: «El 3D no dibujó ningún cuadro» ([`verificar-2026-11-29T02-55-17.json`](../eval/results/verif-produccion/verificar-2026-11-29T02-55-17.json)). Por la regla de René, producción volvió al build `9b485d05` mientras él decide.
-  - Lo más probable es que la falla sea del entorno de la prueba y no del build: el script corre el Chromium de Playwright sin ventana, en la laptop de 8 GB, y la t14 midió el video en Chrome con ventana (`--headed`) y en este mismo build tardó 42.8 s. Con el build anterior, en esa misma laptop, el video tampoco terminó en 15 min (2026-11-28, `verificar-2026-11-29T01-14-12.json`).
-  - Para volver a publicar: un PR con `git revert` del commit de #452 (el build sigue en Blob), y `verificar-produccion` con el video en Chrome con ventana.
+- **El build publicado es `db3ecf500908643f`** (desde el 2026-11-29, #455). La primera vez se publicó (#451) y se regresó (#452), porque `verificar-produccion` falló en el video con «El 3D no dibujó ningún cuadro» ([`verificar-2026-11-29T02-55-17.json`](../eval/results/verif-produccion/verificar-2026-11-29T02-55-17.json)). La causa era el entorno de la prueba: el Chromium de Playwright sin ventana.
+  - Desde #454 el script usa el Chrome instalado y con ventana, como la tanda. Con eso, el video del build que estaba publicado (`9b485d05`) se descargó en 142 s en la laptop de 8 GB ([`verificar-2026-11-29T14-24-56.json`](../eval/results/verif-produccion/verificar-2026-11-29T14-24-56.json)), y se volvió a publicar `db3ecf50`.
+  - **La verificación completa de `db3ecf50` salió toda ok** ([`verificar-2026-11-29T14-39-13.json`](../eval/results/verif-produccion/verificar-2026-11-29T14-39-13.json)):
+    - el manifiesto y sus cuatro archivos en Blob;
+    - el 3D, que cargó en 22.9 s;
+    - el «Reposo medido»;
+    - «Automática» en la barra de cámara;
+    - las etiquetas: un letrero de versión en el 3D y, en el 2D, 11 etiquetas sin encimarse;
+    - el video: en 192 s, de 1920×1080 y 13.2 s, en la Intel UHD de la laptop de 8 GB;
+    - AXA y los cinco ejemplos, iguales al índice.
+  - El build anterior, `9b485d05`, sigue en Blob para poder revertir (sección 4).
 
 ## 1. Cómo está armado
 
@@ -103,6 +111,8 @@ Es lo que hacía Alberto en su Mac. En Windows es igual, con `tools/unity/build-
   - que AXA y los cinco ejemplos coincidan con el índice.
 
   Baja el build de Blob una vez (unos 64 MB): se corre solo después de publicar.
+  - La parte del navegador corre en el Chrome instalado y con ventana, como la tanda: sin ventana, el video no recibe cuadros del 3D. `--sin-ventana` la corre sin ventana, para lo que no es el video.
+  - `--solo video` corre solo la carga del 3D y el video; sirve para comprobar el script antes de publicar.
   - `--sin-3d` revisa solo lo que no necesita Unity (las etiquetas del 2D, y con el resto de los puntos, el manifiesto y las cifras) y no baja nada de Blob.
   - `--tope-video <min>` da más tiempo al video, 15 min por omisión. En una laptop con tarjeta integrada hace falta más: el 2026-11-28, en la de 8 GB, no terminó en 15. Sus capturas, que llevan AXA, se quedan en la carpeta temporal del sistema.
 
