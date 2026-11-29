@@ -1,0 +1,99 @@
+# Paso: final-unity
+# Comando: powershell -NoProfile -ExecutionPolicy Bypass -File tools/demo-local/demo-local.ps1 -Despues final -Salida eval/results/t15/final_unity.json -Capturas docs/cesvi/ronda-4/evidencia/t15-final
+# Carpeta: C:\Users\MrKan\Documents\Proyecto Cesvi\Croquis
+# Inicio: 2026-11-29 10:55:17
+
+
+== 1. Herramientas
+Node v26.13.1 y pnpm 12.11.2.
+Hay internet.
+
+== 2. Dependencias
+Scope: all 10 workspace projects
+✓ Lockfile passes supply-chain policies (verified 2d ago)
+Lockfile is up to date, resolution step is skipped
+Done in 80ms using pnpm v12.11.2
+
+== 3. El visor de Unity, desde esta computadora
+Visor db3ecf500908643f servido desde el sitio: C:\Users\MrKan\Documents\Proyecto Cesvi\Croquis\apps\web\public\visor-unity\local
+
+== 4. La app en modo local
+Ya está compilada para esta versión (2453a199).
+
+== 5. La lectura con IA
+No hay llave de Claude en .env.local: la lectura con IA no estará. Todo lo demás funciona (AXA, los casos de ejemplo con su lectura guardada, la reconstrucción, el 3D y el dictamen).
+
+== 6. Croquis en http://localhost:3000
+Necesitan internet: la lectura con IA de una narración nueva, los mosaicos del mapa (sin red, el mapa sale en blanco pero se puede colocar la escena) y buscar un lugar por nombre.
+Sin internet funcionan completos: el caso de AXA y los cinco casos de ejemplo, la reconstrucción, el 3D de Unity y el dictamen.
+
+Running 6 tests using 1 worker
+
+[1/6] [chromium] › e2e\final-unity.spec.ts:114:5 › ¿Y si…? en el 3D: la hipótesis translúcida encima de la reconstrucción
+[2/6] [chromium] › e2e\final-unity.spec.ts:138:5 › daños y entorno: el alcance en la MEX 57, de cerca y con la foto satelital
+  1) [chromium] › e2e\final-unity.spec.ts:138:5 › daños y entorno: el alcance en la MEX 57, de cerca y con la foto satelital 
+
+    Error: la cámara de cerca de V1
+
+    expect(locator).toBeVisible() failed
+
+    Locator: locator('[data-testid^="camara-cerca"]').first()
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+      - la cámara de cerca de V1 locator('[data-testid^="camara-cerca"]').first() with timeout 10000ms
+      - waiting for locator('[data-testid^="camara-cerca"]').first()
+
+
+      150 |     if (await menu.count()) await menu.click();
+      151 |     const cerca = page.locator('[data-testid^="camara-cerca"]').first();
+    > 152 |     await expect(cerca, `la cámara de cerca de ${v}`).toBeVisible({ timeout: 10_000 });
+          |                                                       ^
+      153 |     await cerca.click();
+      154 |     await page.waitForTimeout(2500);
+      155 |     await foto(page, `danos-alcance-${v}`);
+        at C:\Users\MrKan\Documents\Proyecto Cesvi\Croquis\apps\web\e2e\final-unity.spec.ts:152:55
+
+    Error Context: test-results\final-unity-daños-y-entorn-72b18-rca-y-con-la-foto-satelital-chromium\error-context.md
+
+    Error Context: test-results\final-unity-daños-y-entorn-72b18-rca-y-con-la-foto-satelital-chromium\error-context.md
+
+
+[3/6] [chromium] › e2e\final-unity.spec.ts:176:5 › Presentar con el Unity real: la carambola
+[4/6] [chromium] › e2e\final-unity.spec.ts:207:5 › paisaje árido: un caso nuevo en la carretera a Bahía de Kino
+[5/6] [chromium] › e2e\final-unity.spec.ts:288:7 › motociclista: el caso 5 de la demo, de punta a punta con el Unity real
+[6/6] [chromium] › e2e\final-unity.spec.ts:288:7 › motociclista: el caso 7 de la demo, de punta a punta con el Unity real
+  2) [chromium] › e2e\final-unity.spec.ts:288:7 › motociclista: el caso 7 de la demo, de punta a punta con el Unity real 
+
+    Test timeout of 900000ms exceeded.
+
+    Error: page.waitForTimeout: Target page, context or browser has been closed
+
+      379 |         }
+      380 |       }
+    > 381 |       if (!hecho) await page.waitForTimeout(1500);
+          |                              ^
+      382 |     }
+      383 |     fila.pasos = pasos;
+      384 |     // Los dos reposos los dice la narración: La escena tiene que haberlos ofrecido.
+        at C:\Users\MrKan\Documents\Proyecto Cesvi\Croquis\apps\web\e2e\final-unity.spec.ts:381:30
+
+    Error Context: test-results\final-unity-motociclista-e-10131-a-a-punta-con-el-Unity-real-chromium\error-context.md
+
+    Error Context: test-results\final-unity-motociclista-e-10131-a-a-punta-con-el-Unity-real-chromium\error-context.md
+
+
+  2 failed
+    [chromium] › e2e\final-unity.spec.ts:138:5 › daños y entorno: el alcance en la MEX 57, de cerca y con la foto satelital 
+    [chromium] › e2e\final-unity.spec.ts:288:7 › motociclista: el caso 7 de la demo, de punta a punta con el Unity real 
+  4 passed (18.0m)
+Error: ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL
+
+  × "pnpm recursive exec" failed in C:\Users\MrKan\Documents\Proyecto
+  │ Cesvi\Croquis\apps\web
+
+Tarjeta que usó Chrome: C:\Users\MrKan\Documents\Proyecto Cesvi\Croquis\eval\results\t15\final_unity.json.gpu.json
+
+# Fin: 2026-11-29 11:13:22 · falló (código 1) · 18.1 min
