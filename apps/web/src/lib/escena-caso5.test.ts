@@ -105,3 +105,63 @@ describe("el caso 5 reconstruido", () => {
     },
   );
 });
+
+describe("el caso 5b, el respaldo: dos autos de frente que quedan hacia atrás", () => {
+  const g5b = leer("caso5b.json") as typeof grabada;
+  const l5b = escenaDeNarracion(g5b.salida, g5b.narracion);
+  /** Como el 5: lo propuesto y los reposos que lee La escena de la narración. */
+  function escena5b() {
+    const p = proponerEscena({
+      expediente: l5b.expediente,
+      impactos: impactosAColocar(l5b.expediente),
+      calles,
+      narracion: g5b.narracion,
+      lugar: lugar.coordenadas,
+      nombreDe: (id) => id,
+      rumboNarrado: rumboDelSentido(
+        separarLugarYSentido(g5b.narracion).sentido,
+        TOLUCA,
+        lugar.coordenadas,
+      ),
+    })!;
+    let e = p.expediente;
+    const finales = l5b.posiciones.filter((x) => x.fase === "final");
+    const leidos: string[] = [];
+    for (const v of e.vehiculos) {
+      const n = finales.find((x) => x.vehiculo === v.id);
+      const f = n ? finalDeLaNarracion(e, v.id, n.descripcion, finales, new Set(), calles) : null;
+      if (f) {
+        e = marcarFinal(e, v.id, f.punto, f.rumbo);
+        leidos.push(v.id);
+      }
+    }
+    return { e, leidos };
+  }
+
+  it("«quedó detenido 2 m hacia atrás del punto de impacto»: hacia atrás, de donde venía", () => {
+    const { e, leidos } = escena5b();
+    expect(leidos).toEqual(["V1", "V2"]);
+    for (const v of ["V1", "V2"]) {
+      const imp = poseDe(e, v, "impacto")!;
+      const fin = poseDe(e, v, "final")!;
+      // De la pose del choque al reposo: al revés de su marcha.
+      const de = Math.atan2(
+        (fin.punto.lon - imp.punto.lon) * Math.cos((imp.punto.lat * Math.PI) / 180),
+        fin.punto.lat - imp.punto.lat,
+      );
+      expect(difRumbo((de * 180) / Math.PI, imp.rumbo + 180)).toBeLessThan(30);
+    }
+  });
+
+  it(
+    "reconstruido da cifra: el Aveo cerca de los 70 km/h que declaró",
+    { timeout: 180_000 },
+    () => {
+      const r = reconstruirExpediente(escena5b().e, "caso-nuevo", { samples: 32, mcSamples: 128 });
+      expect(r.noCuadra).toBeFalsy();
+      const aveo = r.velocidades.find((v) => v.vehiculo === "V1")!;
+      expect(aveo.previa!.p10!).toBeLessThanOrEqual(70);
+      expect(aveo.previa!.p90!).toBeGreaterThanOrEqual(70);
+    },
+  );
+});

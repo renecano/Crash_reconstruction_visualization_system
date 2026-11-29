@@ -1,0 +1,267 @@
+{
+ "id": "presentar-caso5b",
+ "titulo": "5b) RESPALDO DEL 5: CHOQUE DE FRENTE ENTRE DOS AUTOS (carretera a Temascaltepec)",
+ "fuente": "docs/ronda-final/casos-para-presentar.txt (René, 2026-11-28)",
+ "grabado": "2026-11-28, /api/cesvi/escena en producción",
+ "narracion": "El hecho se ubica sobre la carretera federal 134 Toluca–Temascaltepec (Calzada al Pacífico), a la altura de la localidad de Santa Cruz Cuahutenco, en Zinacantepec, Estado de México, aproximadamente a las 16:30 horas. La vía es de un carril por sentido, con acotamiento de tierra. El vehículo A, marca Chevrolet, tipo Aveo, modelo 2019, circulaba en dirección a Toluca a unos 70 km/h según su conductor. El vehículo B, marca Volkswagen, tipo Vento, modelo 2020, circulaba en sentido contrario, en dirección a Temascaltepec; al intentar rebasar a otro vehículo en una curva suave invadió el carril contrario y se impactó de frente con el vehículo A, frente con frente, ligeramente desfasados hacia el lado izquierdo de ambos. Antes del impacto, el vehículo A dejó huellas de frenado de 12 m y el vehículo B de 8 m. Después del impacto, el vehículo A quedó detenido 2 m hacia atrás del punto de impacto, sobre su carril, y el vehículo B 4 m hacia atrás del punto de impacto, girado hacia el acotamiento de su sentido. Ambos vehículos presentan hundimiento en la parte frontal, mayor del lado izquierdo. Pavimento seco, día nublado.",
+ "salida": {
+  "datos": [
+   {
+    "seccion": "caso",
+    "n": 1,
+    "vehiculo": "ninguno",
+    "campo": "modalidad",
+    "valor": "frontal",
+    "cita": "se impactó de frente con el vehículo A, frente con frente"
+   },
+   {
+    "seccion": "caso",
+    "n": 1,
+    "vehiculo": "ninguno",
+    "campo": "fecha_hora",
+    "valor": "aproximadamente a las 16:30 horas",
+    "cita": "aproximadamente a las 16:30 horas"
+   },
+   {
+    "seccion": "caso",
+    "n": 1,
+    "vehiculo": "ninguno",
+    "campo": "lugar",
+    "valor": "carretera federal 134 Toluca–Temascaltepec (Calzada al Pacífico), a la altura de la localidad de Santa Cruz Cuahutenco",
+    "cita": "sobre la carretera federal 134 Toluca–Temascaltepec (Calzada al Pacífico), a la altura de la localidad de Santa Cruz Cuahutenco"
+   },
+   {
+    "seccion": "caso",
+    "n": 1,
+    "vehiculo": "ninguno",
+    "campo": "municipio",
+    "valor": "Zinacantepec",
+    "cita": "en Zinacantepec, Estado de México"
+   },
+   {
+    "seccion": "caso",
+    "n": 1,
+    "vehiculo": "ninguno",
+    "campo": "entidad",
+    "valor": "Estado de México",
+    "cita": "en Zinacantepec, Estado de México"
+   },
+   {
+    "seccion": "vehiculo",
+    "n": 1,
+    "vehiculo": "V1",
+    "campo": "marca",
+    "valor": "Chevrolet",
+    "cita": "El vehículo A, marca Chevrolet, tipo Aveo, modelo 2019"
+   },
+   {
+    "seccion": "vehiculo",
+    "n": 1,
+    "vehiculo": "V1",
+    "campo": "modelo",
+    "valor": "Aveo",
+    "cita": ""
+   },
+   {
+    "seccion": "vehiculo",
+    "n": 1,
+    "vehiculo": "V1",
+    "campo": "anio",
+    "valor": "2019",
+    "cita": ""
+   },
+   {
+    "seccion": "vehiculo",
+    "n": 2,
+    "vehiculo": "V2",
+    "campo": "marca",
+    "valor": "Volkswagen",
+    "cita": "El vehículo B, marca Volkswagen, tipo Vento, modelo 2020"
+   },
+   {
+    "seccion": "vehiculo",
+    "n": 2,
+    "vehiculo": "V2",
+    "campo": "modelo",
+    "valor": "Vento",
+    "cita": ""
+   },
+   {
+    "seccion": "vehiculo",
+    "n": 2,
+    "vehiculo": "V2",
+    "campo": "anio",
+    "valor": "2020",
+    "cita": ""
+   },
+   {
+    "seccion": "movimiento",
+    "n": 1,
+    "vehiculo": "V1",
+    "campo": "maniobra",
+    "valor": "circula",
+    "cita": "circulaba en dirección a Toluca a unos 70 km/h según su conductor"
+   },
+   {
+    "seccion": "movimiento",
+    "n": 2,
+    "vehiculo": "V2",
+    "campo": "maniobra",
+    "valor": "circula",
+    "cita": "circulaba en sentido contrario, en dirección a Temascaltepec"
+   },
+   {
+    "seccion": "movimiento",
+    "n": 2,
+    "vehiculo": "V2",
+    "campo": "maniobra",
+    "valor": "otra",
+    "cita": "al intentar rebasar a otro vehículo en una curva suave invadió el carril contrario"
+   },
+   {
+    "seccion": "impacto",
+    "n": 1,
+    "vehiculo": "V1",
+    "campo": "participante",
+    "valor": "V1",
+    "cita": "se impactó de frente con el vehículo A, frente con frente"
+   },
+   {
+    "seccion": "impacto",
+    "n": 1,
+    "vehiculo": "V2",
+    "campo": "participante",
+    "valor": "V2",
+    "cita": ""
+   },
+   {
+    "seccion": "impacto",
+    "n": 1,
+    "vehiculo": "ninguno",
+    "campo": "contacto",
+    "valor": "V1 frontal",
+    "cita": ""
+   },
+   {
+    "seccion": "impacto",
+    "n": 1,
+    "vehiculo": "ninguno",
+    "campo": "contacto",
+    "valor": "V2 frontal",
+    "cita": ""
+   },
+   {
+    "seccion": "huella",
+    "n": 1,
+    "vehiculo": "V1",
+    "campo": "tipo_huella",
+    "valor": "frenado",
+    "cita": "el vehículo A dejó huellas de frenado de 12 m"
+   },
+   {
+    "seccion": "huella",
+    "n": 1,
+    "vehiculo": "V1",
+    "campo": "longitud",
+    "valor": "12 m",
+    "cita": ""
+   },
+   {
+    "seccion": "huella",
+    "n": 2,
+    "vehiculo": "V2",
+    "campo": "tipo_huella",
+    "valor": "frenado",
+    "cita": "el vehículo B de 8 m"
+   },
+   {
+    "seccion": "huella",
+    "n": 2,
+    "vehiculo": "V2",
+    "campo": "longitud",
+    "valor": "8 m",
+    "cita": ""
+   },
+   {
+    "seccion": "posicion",
+    "n": 1,
+    "vehiculo": "V1",
+    "campo": "fase",
+    "valor": "final",
+    "cita": "el vehículo A quedó detenido 2 m hacia atrás del punto de impacto, sobre su carril"
+   },
+   {
+    "seccion": "posicion",
+    "n": 1,
+    "vehiculo": "V1",
+    "campo": "descripcion",
+    "valor": "detenido 2 m hacia atrás del punto de impacto, sobre su carril",
+    "cita": ""
+   },
+   {
+    "seccion": "posicion",
+    "n": 2,
+    "vehiculo": "V2",
+    "campo": "fase",
+    "valor": "final",
+    "cita": "el vehículo B 4 m hacia atrás del punto de impacto, girado hacia el acotamiento de su sentido"
+   },
+   {
+    "seccion": "posicion",
+    "n": 2,
+    "vehiculo": "V2",
+    "campo": "descripcion",
+    "valor": "4 m hacia atrás del punto de impacto, girado hacia el acotamiento de su sentido",
+    "cita": ""
+   },
+   {
+    "seccion": "dano",
+    "n": 1,
+    "vehiculo": "V1",
+    "campo": "cara",
+    "valor": "frontal",
+    "cita": "Ambos vehículos presentan hundimiento en la parte frontal, mayor del lado izquierdo"
+   },
+   {
+    "seccion": "dano",
+    "n": 1,
+    "vehiculo": "V1",
+    "campo": "tipo",
+    "valor": "hundimiento",
+    "cita": ""
+   },
+   {
+    "seccion": "dano",
+    "n": 1,
+    "vehiculo": "V1",
+    "campo": "tercio",
+    "valor": "izquierdo",
+    "cita": ""
+   },
+   {
+    "seccion": "dano",
+    "n": 2,
+    "vehiculo": "V2",
+    "campo": "cara",
+    "valor": "frontal",
+    "cita": "Ambos vehículos presentan hundimiento en la parte frontal, mayor del lado izquierdo"
+   },
+   {
+    "seccion": "dano",
+    "n": 2,
+    "vehiculo": "V2",
+    "campo": "tipo",
+    "valor": "hundimiento",
+    "cita": ""
+   },
+   {
+    "seccion": "dano",
+    "n": 2,
+    "vehiculo": "V2",
+    "campo": "tercio",
+    "valor": "izquierdo",
+    "cita": ""
+   }
+  ]
+ }
+}

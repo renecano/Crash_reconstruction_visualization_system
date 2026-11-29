@@ -169,6 +169,18 @@ export function proponerEscena(o: {
         ? "no hay un cruce cerca: va sobre la calle más cercana al lugar buscado"
         : "no hay calles cerca: va en el lugar buscado",
   });
+  const plano = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  const delLugar =
+    o.rumboNarrado &&
+    !(
+      narracion &&
+      vs.some((w) => {
+        const s = sentidoEnElCaso(narracion, w, vs);
+        return !!s && plano(s.cita).includes(plano(o.rumboNarrado!.cita));
+      })
+    )
+      ? o.rumboNarrado
+      : null;
   const propio = (v: string) =>
     (narracion
       ? sentidoEnElCaso(
@@ -177,12 +189,14 @@ export function proponerEscena(o: {
           vs,
         )
       : null) ??
-    // El del lugar, para el que va primero en el choque (o el único).
-    (o.rumboNarrado && v === impactos[0]?.vehiculos[0]
+    // El del lugar, para el que va primero en el choque (o el único), salvo que esa frase sea de otro
+    // vehículo (René, 2026-11-28, caso 7: «la moto circulaba sobre Nicolás Bravo de sur a norte» se le
+    // ponía al Versa, que iba por Lerdo de Tejada).
+    (delLugar && v === impactos[0]?.vehiculos[0]
       ? {
-          rumbo: o.rumboNarrado.rumbo,
-          desde: cardinal(o.rumboNarrado.rumbo + 180),
-          cita: o.rumboNarrado.cita,
+          rumbo: delLugar.rumbo,
+          desde: cardinal(delLugar.rumbo + 180),
+          cita: delLugar.cita,
         }
       : null);
   // «En sentido contrario» del primero, aunque el sentido del primero salga de su destino («en
@@ -628,10 +642,23 @@ export function rumboDelSentido(
 ): { rumbo: number; cita: string } | null {
   if (!s) return null;
   if (s.tipo === "cardinal" && s.rumbo !== undefined) return { rumbo: s.rumbo, cita: s.cita };
-  if (s.tipo === "destino" && destino && desde)
+  if (s.tipo === "destino" && destino && desde && metrosEntre(desde, destino) >= DESTINO_CERCA_M)
     return { rumbo: rumboHacia(desde, destino), cita: s.cita };
   return null;
 }
+
+/**
+ * A menos de 3 km, el rumbo hacia el centro del destino no dice por dónde iba el vehículo (René,
+ * 2026-11-28, caso 6 de la demo: «poco antes de llegar a Bahía de Kino» daba el suroeste, hacia el
+ * centro del pueblo, y el choque se pasaba a una calle del pueblo que va en ese sentido).
+ */
+export const DESTINO_CERCA_M = 3000;
+const metrosEntre = (a: Punto, b: Punto) => {
+  const k = Math.PI / 180;
+  const x = (b.lon - a.lon) * k * Math.cos(((a.lat + b.lat) / 2) * k);
+  const y = (b.lat - a.lat) * k;
+  return Math.hypot(x, y) * 6_371_000;
+};
 
 /**
  * Si se puede ver la reconstrucción desde la lista (ronda 4; René, 2026-11-20: la medición y una

@@ -2,8 +2,8 @@
  "id": "presentar-caso7",
  "titulo": "7) MOTO CONTRA AUTO EN EL CENTRO, DE NOCHE Y CON LLUVIA, CON VELOCIDAD MEDIDA POR CÁMARA (Toluca)",
  "fuente": "docs/ronda-final/casos-para-presentar.txt (René, 2026-11-28)",
- "grabado": "2026-11-28, /api/cesvi/escena en producción",
- "narracion": "El hecho se ubica en el cruce de Lerdo de Tejada y Nicolás Bravo, en el centro de Toluca, Estado de México, aproximadamente a las 19:20 horas. El vehículo A, marca Nissan, tipo Versa, modelo 2021, circulaba sobre Lerdo de Tejada. El vehículo B, motocicleta marca Honda, tipo CB190R, modelo 2023, con un solo ocupante, circulaba sobre Nicolás Bravo de sur a norte a 47 km/h antes de frenar, velocidad medida en el video de la cámara de vigilancia del C5 ubicada en la esquina, y cruzó con el semáforo en rojo. El motociclista frenó al ver al vehículo A, dejando una huella de frenado de 7 m sobre el pavimento mojado, y se impactó con su parte frontal contra el costado derecho del vehículo A, a la altura de la puerta trasera. El vehículo A quedó detenido 5 m adelante del punto de impacto, sobre Lerdo de Tejada; la motocicleta quedó tendida a 3 m del punto de impacto, hacia el costado izquierdo de su sentido, y el motociclista a 6 m. El vehículo A presenta hundimiento en la puerta trasera derecha; la motocicleta, daño frontal. Llovía al momento del hecho: pavimento mojado, de noche, con alumbrado público.",
+ "grabado": "2026-11-29, /api/cesvi/escena en producción (narración corregida: el costado izquierdo del Versa, que va de oriente a poniente)",
+ "narracion": "El hecho se ubica en el cruce de Lerdo de Tejada y Nicolás Bravo, en el centro de Toluca, Estado de México, aproximadamente a las 19:20 horas. El vehículo A, marca Nissan, tipo Versa, modelo 2021, circulaba sobre Lerdo de Tejada de oriente a poniente. El vehículo B, motocicleta marca Honda, tipo CB190R, modelo 2023, con un solo ocupante, circulaba sobre Nicolás Bravo de sur a norte a 47 km/h antes de frenar, velocidad medida en el video de la cámara de vigilancia del C5 ubicada en la esquina, y cruzó con el semáforo en rojo. El motociclista frenó al ver al vehículo A, dejando una huella de frenado de 7 m sobre el pavimento mojado, y se impactó con su parte frontal contra el costado izquierdo del vehículo A, a la altura de la puerta trasera. El vehículo A quedó detenido 5 m adelante del punto de impacto, sobre Lerdo de Tejada; la motocicleta quedó tendida a 3 m del punto de impacto, hacia el costado izquierdo de su sentido, y el motociclista a 6 m. El vehículo A presenta hundimiento en la puerta trasera izquierda; la motocicleta, daño frontal. Llovía al momento del hecho: pavimento mojado, de noche, con alumbrado público.",
  "salida": {
   "datos": [
    {
@@ -44,7 +44,7 @@
     "vehiculo": "V1",
     "campo": "marca",
     "valor": "Nissan",
-    "cita": "El vehículo A, marca Nissan, tipo Versa, modelo 2021, circulaba sobre Lerdo de Tejada"
+    "cita": "El vehículo A, marca Nissan, tipo Versa, modelo 2021"
    },
    {
     "seccion": "vehiculo",
@@ -100,7 +100,7 @@
     "vehiculo": "V1",
     "campo": "maniobra",
     "valor": "circula",
-    "cita": "circulaba sobre Lerdo de Tejada"
+    "cita": "circulaba sobre Lerdo de Tejada de oriente a poniente"
    },
    {
     "seccion": "movimiento",
@@ -112,7 +112,7 @@
    },
    {
     "seccion": "movimiento",
-    "n": 3,
+    "n": 2,
     "vehiculo": "V2",
     "campo": "maniobra",
     "valor": "frena",
@@ -140,7 +140,7 @@
     "vehiculo": "ninguno",
     "campo": "participante",
     "valor": "V1",
-    "cita": "se impactó con su parte frontal contra el costado derecho del vehículo A, a la altura de la puerta trasera"
+    "cita": "se impactó con su parte frontal contra el costado izquierdo del vehículo A, a la altura de la puerta trasera"
    },
    {
     "seccion": "impacto",
@@ -163,7 +163,7 @@
     "n": 1,
     "vehiculo": "ninguno",
     "campo": "contacto",
-    "valor": "V1 lateral_derecho",
+    "valor": "V1 lateral_izquierdo",
     "cita": ""
    },
    {
@@ -203,8 +203,8 @@
     "n": 1,
     "vehiculo": "V1",
     "campo": "cara",
-    "valor": "lateral_derecho",
-    "cita": "El vehículo A presenta hundimiento en la puerta trasera derecha"
+    "valor": "lateral_izquierdo",
+    "cita": "El vehículo A presenta hundimiento en la puerta trasera izquierda"
    },
    {
     "seccion": "dano",
@@ -231,6 +231,5 @@
     "cita": "la motocicleta, daño frontal"
    }
   ]
- },
- "modelo": "claude-sonnet-5-5"
+ }
 }
