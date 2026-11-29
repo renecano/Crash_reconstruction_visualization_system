@@ -9,8 +9,13 @@ import { overpassConRelevo } from "./overpass-relevo";
 
 /** Cuántos cruces se ofrecen al perito como mucho (los más cercanos al centro del municipio). */
 export const CRUCES_A_OFRECER = 5;
-/** m: los nodos de un mismo cruce (los cuerpos de una avenida) quedan a menos de esto. */
-export const JUNTAR_M = 40;
+/**
+ * m: los nodos de un mismo cruce (los cuerpos de una avenida) quedan a menos de esto. 150 y no 40
+ * (René, 2026-11-29): en Metepec, los cuerpos de Avenida Solidaridad Las Torres cruzan Avenida
+ * Tecnológico a 130 m uno de otro, y el buscador decía «se cruzan en 2 lugares». Dos cruces distintos de
+ * las mismas dos calles quedan mucho más lejos.
+ */
+export const JUNTAR_M = 150;
 /**
  * El tiempo total para las dos consultas de un cruce (s), con sus réplicas y su reintento: un solo tope,
  * dentro de los 60 s de la función. «El mapa no respondió» detiene la búsqueda (René, 2026-11-28), así
@@ -98,7 +103,10 @@ const sinAcento = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "");
 /** Una palabra como patrón de Overpass: las vocales con o sin acento, los signos entre corchetes. */
 function letras(t: string): string {
   return [...t]
-    .map((ch) => {
+    .map((ch, k, xs) => {
+      // «tz» o «z» (René, 2026-11-29): Paseo de los Matlatzincas es «Calle Paseo Matlazincas» en OSM;
+      // los nombres de origen náhuatl se escriben de las dos formas.
+      if (ch.toLowerCase() === "t" && xs[k + 1]?.toLowerCase() === "z") return "t?";
       const base = sinAcento(ch);
       if (LETRA[base]) return LETRA[base];
       if (/[.*+?^${}()|[\]\\]/.test(ch)) return `[${ch}]`;
