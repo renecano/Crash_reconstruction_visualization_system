@@ -1746,9 +1746,10 @@
       ]
     },
     "t14-visor": {
-      "titulo": "Tanda 14 · El build db3ecf50 (#437) con los casos 5 y 7 corregidos (#442) y el video con tope (#441)",
-      "nota": "René, 2026-11-28: una tanda corta, fijada a main (rama release/t14), con el build db3ecf50 de Alberto en el manifiesto (#426: a288a754 más #437, un solo letrero por versión y el reposo medido rotulado «Reposo medido»). El build sale del release de GitHub, nunca de Blob. Primero el humo con AXA (si falla, se detiene). Después: los cinco ejemplos, la tanda final con el Unity real (con los casos 5 y 7 de la demo: #442 pone el choque de frente sobre la carretera y a cada vehículo en su calle narrada), el video medido en la tarjeta integrada (#441: tope de 15 min por calidad y su avance en el registro; los MP4 de AXA no se suben) y el ensayo (sus capturas llevan AXA y se quedan en esta computadora). Si sale bien, se publica el manifiesto. Unos 50 minutos.",
+      "titulo": "Tanda 14 · El build db3ecf50 (#437) con los casos de la demo del ensayo en seco (#442, #444, #446, #447, #449) y el video con tope (#441)",
+      "nota": "René, 2026-11-28: una tanda corta, fijada al commit 082c97d2 de release/t14 (main a5215364 con #444, #446, #447, #448 y #449, más el manifiesto), con el build db3ecf50 de Alberto en el manifiesto (#426: a288a754 más #437, un solo letrero por versión y el reposo medido rotulado «Reposo medido»). El build sale del release de GitHub, nunca de Blob. Primero el humo con AXA (si falla, se detiene). Después: los cinco ejemplos, la tanda final con el Unity real (con los casos 5 y 7 de la demo: #442 pone el choque de frente sobre la carretera y a cada vehículo en su calle narrada), el video medido en la tarjeta integrada (#441: tope de 15 min por calidad y su avance en el registro; los MP4 de AXA no se suben) y el ensayo (sus capturas llevan AXA y se quedan en esta computadora). Si sale bien, se publica el manifiesto. Unos 30 minutos; 50 si el video llega a su tope.",
       "rama": "release/t14",
+      "commit": "082c97d2dda9c38f9c3a0da13fb3369c3a4909f1",
       "pasos": [
         {
           "nombre": "visor",
