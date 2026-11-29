@@ -19,6 +19,7 @@ import {
   type Expediente,
   type PosicionDescrita,
 } from "@croquis/cesvi";
+import { conMotociclistas } from "@croquis/cesvi";
 import { respuestaDeGuardadas } from "./calles-guardadas";
 import {
   agregarChoqueIntermedio,
@@ -351,7 +352,7 @@ export function escenaComoPerito(
   }
   return {
     // Como La escena tras cada cambio: el peatón donde la narración dice que quedó (supuesto).
-    expediente: conReposoNarradoDePersonas(e, narracion),
+    expediente: conMotociclistas(conReposoNarradoDePersonas(e, narracion), narracion),
     choque,
     puntos,
     propuesta: { expediente: prop.expediente, puntos: { ...prop.puntos } },

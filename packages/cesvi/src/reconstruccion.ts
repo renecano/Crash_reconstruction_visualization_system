@@ -89,7 +89,12 @@ import type { MallaRelieve } from "./relieve";
 import { terrenoDeEscena, terrenoReconstruido, type TerrenoReconstruido } from "./terreno";
 import { limiteDeCobertura } from "./cobertura";
 import { iluminacionDeHora } from "./iluminacion";
-import { distanciaProyeccion, OBJETO_PERSONA, personaDelAtropello } from "./personas";
+import {
+  conMotociclistas,
+  distanciaProyeccion,
+  OBJETO_PERSONA,
+  personaDelAtropello,
+} from "./personas";
 import { conObjetosNarrados } from "./objetos-narrados";
 import { AVISO_VOLCADURA, volcaduraSinChoque } from "./volcadura";
 import { grados, kmhConUnidad, metros, rangoKmh } from "./formato";
@@ -422,8 +427,10 @@ export function especDeExpediente(e0: Expediente, specId = "caso-nuevo"): Escena
   // (En el poste, la declarada del Sentra tiraba del ajuste y lo dejaba dentro de un edificio.)
   // Y el objeto que nombra la narración, donde quedó su vehículo si el perito no lo marcó (René,
   // 2026-11-28): así el solver calcula ese golpe y el 3D lo dibuja.
+  // Y el ocupante de cada moto o bici que no lo tenga (un caso guardado antes del 2026-11-29): montado,
+  // sin reposo; el 3D lo deja junto a su vehículo como supuesto visible.
   const { expediente: e, colocados: objetosColocados } = conObjetosNarrados(
-    sinDeclaradasDelPerito(e0),
+    conMotociclistas(sinDeclaradasDelPerito(e0), null),
   );
   const limites: string[] = objetosColocados.map((c) => c.texto);
   const impactos = [...(e.impactos ?? [])].sort((a, b) => a.orden - b.orden);
@@ -1160,6 +1167,40 @@ export function especDeExpediente(e0: Expediente, specId = "caso-nuevo"): Escena
     const personas = ((spec as Json).personas ??= []) as Json[];
     for (const p of e.personas ?? []) {
       if (p.id === atropello?.id && evento.tipo === "impacto_vehiculo_persona") continue;
+      // El motociclista o el ciclista en su vehículo (René, 2026-11-29): va como ocupante; el solver lo
+      // monta y lo proyecta (F5) y el 3D lo lleva volando hasta donde quedó, si se sabe.
+      if (p.vehiculo) {
+        const sv = spec.vehiculos[orden.indexOf(p.vehiculo)];
+        if (!sv) continue;
+        const ocupantes = (sv.ocupantes ??= []) as string[];
+        if (!ocupantes.includes(p.id)) ocupantes.push(p.id);
+        const r = rumboEscena(p.rumbo_deg ?? 0);
+        personas.push({
+          id: p.id,
+          rol: {
+            valor: p.rol,
+            ...(p.fuente === "supuesto" ? { fuente: "supuesto", confianza: 0.5 } : DEL_PERITO),
+          },
+          vehiculo_id: idEscena(p.vehiculo),
+          ...(p.final
+            ? {
+                posicion_final: {
+                  ...local(p.final),
+                  rumbo_deg: r > 180 ? r - 360 : r,
+                  procedencia:
+                    p.fuente === "supuesto"
+                      ? {
+                          fuente: "supuesto",
+                          confianza: 0.5,
+                          nota: "A los metros que dice la narración del punto de impacto, hacia donde quedó su vehículo (supuesto).",
+                        }
+                      : { ...DEL_PERITO, nota: "El perito marcó dónde quedó." },
+                },
+              }
+            : {}),
+        });
+        continue;
+      }
       const r = rumboEscena(p.rumbo_deg ?? 0);
       personas.push({
         id: p.id,

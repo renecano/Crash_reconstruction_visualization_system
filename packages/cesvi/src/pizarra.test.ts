@@ -294,3 +294,21 @@ describe("la pizarra y el coordinador (R12b)", () => {
     expect(p.bitacora.at(-1)).toMatchObject({ de: "redactor", tipo: "escribe" });
   });
 });
+
+describe("el coordinador lee las posiciones igual que escenaDeNarracion (René, 2026-11-29)", () => {
+  it("caso 5 de la demo: «proyectada hacia atrás» llega también a la escena del navegador", async () => {
+    // En el navegador la escena la arma el coordinador; en Node, `escenaDeNarracion`. Sin esto, la moto
+    // quedaba 9 m hacia adelante en el navegador y la reconstrucción decía «no cuadra».
+    const g = JSON.parse(
+      readFileSync(resolve(raiz, "data/cesvi/grabaciones/presentar/caso5.json"), "utf8"),
+    ) as { narracion: string; salida: SalidaCorpus };
+    const p = await coordinar(pizarraNueva(g.narracion), { leer: grabado(g.salida) });
+    const finales = (x: {
+      posiciones: { vehiculo: string; fase: string; descripcion: string }[];
+    }) => x.posiciones.filter((q) => q.fase === "final").map((q) => [q.vehiculo, q.descripcion]);
+    expect(finales(p.escena!)).toEqual(finales(escenaDeNarracion(g.salida, g.narracion)));
+    expect(
+      p.escena!.posiciones.find((q) => q.vehiculo === "V2" && q.fase === "final")!.descripcion,
+    ).toMatch(/hacia atrás/);
+  });
+});

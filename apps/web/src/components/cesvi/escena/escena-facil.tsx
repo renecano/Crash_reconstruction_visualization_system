@@ -8,6 +8,7 @@
  * solver no cambia. La lógica sin interfaz está en `lib/escena-facil.ts`.
  */
 import { posesEnObstaculos } from "@/lib/poses-en-obstaculos";
+import { conMotociclistas } from "@croquis/cesvi";
 import {
   formato as F,
   agregarObjeto,
@@ -548,7 +549,11 @@ export function EscenaFacil({
     setPila((x) => [...x.slice(-MAX_DESHACER), estado]);
     setFuturo([]);
     // El peatón golpeado, donde la narración dice que quedó, mientras sea un supuesto (René, 2026-11-28).
-    const conReposo = conReposoNarradoDePersonas(siguiente.expediente, narracion ?? null);
+    // Y el motociclista o el ciclista en su vehículo, con su reposo narrado (René, 2026-11-29).
+    const conReposo = conMotociclistas(
+      conReposoNarradoDePersonas(siguiente.expediente, narracion ?? null),
+      narracion ?? null,
+    );
     onEstado(
       conReposo === siguiente.expediente ? siguiente : { ...siguiente, expediente: conReposo },
     );

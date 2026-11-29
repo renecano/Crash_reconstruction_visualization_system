@@ -9,11 +9,15 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  conMotociclistas,
   contrasteSearle,
   escenaDeNarracion,
+  especDeExpediente,
   reconstruirExpediente,
   separarLugarYSentido,
 } from "@croquis/cesvi";
+import { armarCaso3d } from "@croquis/scene-schema";
+import { fullResult, PRODUCTION_SAMPLES } from "@croquis/solver-ts";
 import { describe, expect, it } from "vitest";
 import { respuestaDeGuardadas } from "./calles-guardadas";
 import { callesDe, finalDeLaNarracion, marcarFinal, poseDe, proponerChoque } from "./escena-facil";
@@ -162,6 +166,35 @@ describe("el caso 5b, el respaldo: dos autos de frente que quedan hacia atrás",
       const aveo = r.velocidades.find((v) => v.vehiculo === "V1")!;
       expect(aveo.previa!.p10!).toBeLessThanOrEqual(70);
       expect(aveo.previa!.p90!).toBeGreaterThanOrEqual(70);
+    },
+  );
+});
+
+describe("el motociclista del caso 5, de La escena al 3D (René, 2026-11-29)", () => {
+  it(
+    "montado, lanzado y en el paquete de Unity con su reposo narrado (12 m)",
+    { timeout: 180_000 },
+    () => {
+      // Como La escena tras cada cambio: el motociclista con los reposos ya marcados.
+      const e = conMotociclistas(escena().e, grabada.narracion);
+      const m = e.personas!.find((x) => x.rol === "motociclista")!;
+      expect(m.vehiculo).toBe("V2");
+      expect(m.final).toBeDefined();
+      const b = especDeExpediente(e);
+      const res = fullResult(b.spec, PRODUCTION_SAMPLES) as unknown as {
+        personas?: { id: string; rol: string; vehiculo_id?: string; fases?: { fase: string }[] }[];
+      };
+      const enResultado = res.personas!.find((x) => x.id === m.id)!;
+      expect(enResultado.rol).toBe("motociclista");
+      expect(enResultado.fases!.map((f) => f.fase)).toEqual(
+        expect.arrayContaining(["montado", "vuelo", "reposo"]),
+      );
+      const caso = armarCaso3d(b.spec as never, res as never) as unknown as {
+        escena: { personas?: { id: string; posicion_final?: unknown }[] };
+        resultado: { personas?: { id: string }[] };
+      };
+      expect(caso.escena.personas!.find((x) => x.id === m.id)!.posicion_final).toBeDefined();
+      expect(caso.resultado.personas!.map((x) => x.id)).toContain(m.id);
     },
   );
 });
