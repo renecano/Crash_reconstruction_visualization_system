@@ -95,6 +95,18 @@ La modalidad contra el título sale de [`cesvi_r4c_titulo_prueba.json`](eval/res
 
 **Carambolas** ([`cesvi_r4b_carambolas_prueba.json`](eval/results/cesvi_r4b_carambolas_prueba.json)). De 33 reportes de la prueba con tres o más vehículos, los 33 se reconstruyen y se ven en 3D; ocurren <!--cifra:carambolas.prueba-->22 de 31<!--/cifra--> impactos posteriores (en desarrollo, <!--cifra:carambolas.desarrollo-->42 de 55<!--/cifra-->; con la primera versión, 2 de 32). Hasta el 2026-11-26 decía 21 de 31 y 44 de 55: la clase y la masa que salen del modelo (#311) cambiaron en qué casos ocurría un choque fantasma de la reconstrucción previa que coloca a los vehículos sin posición del perito; corregido ese choque (#323), se recupera un impacto y se agregan tres, y en cuatro expedientes el impacto posterior sigue sin ocurrir (queda pendiente en el solver). Antes del 2026-11-23 decía 20 de 31 y 40 de 55. Desde la ronda 4, donde la evidencia no fija una velocidad se supone la típica de la vía según su clase en el texto del lugar (LGMSV: carreteras de 80 a 110 km/h, calles 30), declarada con su rango; con eso, en la prueba ganan su impacto posterior una carretera y una calle, y lo pierde otra calle. En desarrollo también cuenta la masa de la ficha del fabricante de cada modelo.
 
+### Los cinco ejemplos de la app, en el navegador
+
+| Ejemplo                       | Cifra                                                       | De dónde sale                                                                                           |
+| ----------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Crucero de noche              | <!--cifra:ejemplos.crucero-->20 km/h (1–27)<!--/cifra-->    | [`t11/ejemplos.json`](eval/results/t11/ejemplos.json)                                                   |
+| Alcance con deformación       | <!--cifra:ejemplos.alcance-->53 km/h (44–53)<!--/cifra-->   | [`verif-produccion/ejemplos-2026-11-28.json`](eval/results/verif-produccion/ejemplos-2026-11-28.json)   |
+| Carambola de noche con lluvia | <!--cifra:ejemplos.carambola-->24 km/h (20–32)<!--/cifra--> | [`verif-produccion/ejemplos-2026-11-28.json`](eval/results/verif-produccion/ejemplos-2026-11-28.json)   |
+| Reversa en pendiente          | <!--cifra:ejemplos.reversa-->20 km/h (17–26)<!--/cifra-->   | [`t11/ejemplos.json`](eval/results/t11/ejemplos.json)                                                   |
+| Poste en terracería           | <!--cifra:ejemplos.poste-->50 km/h (47–52)<!--/cifra-->     | [`verif-produccion/ejemplos-poste-427-1.json`](eval/results/verif-produccion/ejemplos-poste-427-1.json) |
+
+Cada una es la del vehículo que dice el índice (`eval/results/cifras.json`), medida en el navegador como la colocaría el perito; los demás vehículos y el detalle están en esos archivos.
+
 ### AXA A2010930, con sus dos lecturas
 
 | Lectura                                                | CESVI      | Croquis                                         | Diferencia                               |
@@ -184,7 +196,9 @@ Detalle en [`docs/responsible-ai.md`](docs/responsible-ai.md).
 
 - **La narración manda.** Si no dice quién retrocedía o no trae el ancho dañado, Croquis no lo adivina: por eso la reversa y las velocidades por deformación quedan en cero en la E-R4.
 - **Rigidez de otra flota.** La rigidez por clase viene de pruebas de vehículos de Estados Unidos.
-- **Volcadura.** El solver decide si un vehículo se vuelca, pero no integra el giro en el tiempo; el 3D lo ilustra.
+- **Volcadura.** Una volcadura sin choque no se reconstruye: la app lo dice y deja el croquis y el dictamen sin cifra de velocidad (`packages/cesvi/src/volcadura.ts`). Con choque, el solver decide si un vehículo se vuelca, pero no integra el giro en el tiempo; el 3D lo ilustra.
+- **El reposo de la animación.** La simulación no siempre termina en el reposo que marcó el perito. El 2D y el 3D marcan el reposo medido punteado y los límites dicen a cuántos metros termina; si pasa de un ancho de carril (3 m), la app lo avisa junto a la cifra (`packages/cesvi/src/candado.ts`, `REPOSO_LEJOS_M`). Que la simulación termine en el reposo medido es un arreglo del solver, pendiente.
+- **Cuando la evidencia no cuadra.** Si la animación no muestra lo que dice la cifra, Croquis no presenta la velocidad y dice por qué (el candado). Si una velocidad medida no cabe con las posiciones, la app muestra la reconstrucción física sin ella y el conflicto a la vista.
 - **Reversa.** El vehículo llega a velocidad constante: no se modela el arranque desde detenido. La velocidad supuesta sale de maniobras rutinarias de reversa, no de reversas que terminaron en choque.
 - **Daño en el 3D.** El visor deforma la carrocería con el perfil del solver ([ADR 0117](docs/adr/0117-el-dano-del-solver-en-unity.md)). Cuando el perito no captura las medidas C1–C6, ese perfil es una estimación pareja en todo el ancho: el daño se ve como un hundimiento uniforme, no como la lámina real.
 - **El rango.** Contuvo la velocidad verdadera menos veces de lo esperado en la prueba de cobertura (arriba). Esa prueba mide la incertidumbre dentro del modelo, no su parecido con un choque real.
@@ -196,8 +210,8 @@ La lista completa de lo pospuesto está en `docs/PROGRESS.md`, «Endurecimiento 
 
 ## Siguiente paso
 
-1. Volver a medir los fps con el build que ya trae el daño, y las fotos de promoción con ese build.
-2. La demo con CESVI y sus comentarios.
+1. La demo con CESVI y sus comentarios; para seguir sin Claude Code, [`docs/ENTREGA.md`](docs/ENTREGA.md).
+2. Volver a medir los fps con el build que ya trae el daño, y las fotos de promoción con ese build.
 3. W9: las relecturas grabadas y el prompt del corpus (gasta API; lo autoriza René).
 4. La segunda ronda con personas y sus tres problemas más frecuentes.
 
