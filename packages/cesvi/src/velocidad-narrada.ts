@@ -233,6 +233,25 @@ function deQuien(
   return antes.length ? antes.at(-1)!.id : null;
 }
 
+/**
+ * «… a 47 km/h antes de frenar, velocidad medida en el video de la cámara de vigilancia del C5»: la
+ * narración dice que la midió un instrumento (René, 2026-11-28, caso 7 de la demo: la velocidad medida
+ * entraba como declarada y nadie preguntaba «¿Cómo lo sabes?»). Lo que sigue a la cifra en la misma
+ * oración; el medio, o null si no lo dice.
+ */
+export function medioMedidoNarrado(despues: string): "camara" | "gps" | "tacografo" | null {
+  const t = (despues.split(/(?<=[.;])\s/)[0] ?? "")
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase();
+  const m =
+    /\b(?:velocidad\s+)?medida\s+(?:en|por|con|de)\s+(?:el\s+|la\s+|los\s+|las\s+)?(?:video\s+de\s+(?:la\s+|el\s+)?|registro\s+de(?:l)?\s+(?:la\s+|el\s+)?)?(camara|gps|tacografo|radar|video)/.exec(
+      t,
+    );
+  if (!m) return null;
+  return m[1] === "gps" ? "gps" : m[1] === "tacografo" ? "tacografo" : "camara";
+}
+
 const cita = (texto: string, i: number, largo: number) => {
   const o = oracion(texto, i);
   const ini = Math.max(o.ini, i - 80);
@@ -280,13 +299,17 @@ export function velocidadesNarradas(
     else rango = [x * 0.9, x * 1.1];
     const r1 = (v: number) => Math.round(v * 10) / 10;
     usados.push([i, i + m[0].length]);
+    const medio = cota
+      ? null
+      : medioMedidoNarrado(narracion.slice(i + m[0].length, i + m[0].length + 160));
     poner(i, {
       kmh: r1(kmh),
       rango_kmh: [r1(rango[0]), r1(rango[1])],
       origen: "narración",
-      descripcion: m[0].trim(),
+      descripcion: medio ? `${m[0].trim()}, medida por ${MEDIO_EN_PALABRAS[medio]}` : m[0].trim(),
       cita: cita(narracion, i, m[0].length),
       ...(cota ? { cota } : {}),
+      ...(medio ? { como_se_sabe: "medida" as const, medio } : {}),
     });
   }
   // 2) Las descripciones, relativas al límite de la vía.
@@ -417,7 +440,7 @@ export function conLimiteDeLaVia(
 
 /** Si la velocidad del perito la midió un instrumento (restricción dura). */
 export const esVelocidadMedida = (v: VelocidadNarrada | undefined | null): boolean =>
-  v?.origen === "perito" && v.como_se_sabe === "medida";
+  v?.como_se_sabe === "medida";
 
 /**
  * La velocidad narrada como `velocidad_previa` del solver: un supuesto con su rango. La medida por

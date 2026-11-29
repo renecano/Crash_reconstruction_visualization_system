@@ -17,6 +17,7 @@ export const PESADAS = [
   "src/lib/objetos-narrados.test.ts",
   "src/lib/reposo-medido.test.ts",
   "src/lib/escena-caso5.test.ts",
+  "src/lib/escena-caso7-real.test.ts",
 ];
 const cuales = process.env.CROQUIS_PRUEBAS;
 

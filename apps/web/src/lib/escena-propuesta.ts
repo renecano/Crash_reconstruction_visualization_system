@@ -169,6 +169,18 @@ export function proponerEscena(o: {
         ? "no hay un cruce cerca: va sobre la calle más cercana al lugar buscado"
         : "no hay calles cerca: va en el lugar buscado",
   });
+  const plano = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  const delLugar =
+    o.rumboNarrado &&
+    !(
+      narracion &&
+      vs.some((w) => {
+        const s = sentidoEnElCaso(narracion, w, vs);
+        return !!s && plano(s.cita).includes(plano(o.rumboNarrado!.cita));
+      })
+    )
+      ? o.rumboNarrado
+      : null;
   const propio = (v: string) =>
     (narracion
       ? sentidoEnElCaso(
@@ -177,12 +189,14 @@ export function proponerEscena(o: {
           vs,
         )
       : null) ??
-    // El del lugar, para el que va primero en el choque (o el único).
-    (o.rumboNarrado && v === impactos[0]?.vehiculos[0]
+    // El del lugar, para el que va primero en el choque (o el único), salvo que esa frase sea de otro
+    // vehículo (René, 2026-11-28, caso 7: «la moto circulaba sobre Nicolás Bravo de sur a norte» se le
+    // ponía al Versa, que iba por Lerdo de Tejada).
+    (delLugar && v === impactos[0]?.vehiculos[0]
       ? {
-          rumbo: o.rumboNarrado.rumbo,
-          desde: cardinal(o.rumboNarrado.rumbo + 180),
-          cita: o.rumboNarrado.cita,
+          rumbo: delLugar.rumbo,
+          desde: cardinal(delLugar.rumbo + 180),
+          cita: delLugar.cita,
         }
       : null);
   // «En sentido contrario» del primero, aunque el sentido del primero salga de su destino («en
