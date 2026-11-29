@@ -42,6 +42,12 @@ Para el equipo, a partir del 29 de noviembre de 2026, ya sin Claude Code. Dice c
 
 ### 0.1. La versión de la demo, congelada
 
+- **Después de la etiqueta, por pedido de René (2026-11-29, noche):** La escena se arma siempre con las mismas calles.
+  - Con la misma narración del caso 2, el árbol quedaba en la orilla o sobre los carriles según qué llegaba primero: las teselas del mapa (casi de inmediato) o Overpass (hasta un minuto). La escena se armaba una vez, con las primeras calles; luego el caso guardaba las de Overpass y el 3D dibujaba otra calle.
+  - Ahora espera a Overpass (o a que falle; el cliente corta a los 60 s) y solo entonces propone el choque. Si las calles cambian después, el objeto que puso Croquis vuelve a la orilla.
+  - Medido en el navegador con la lectura grabada: con Overpass a los 3 s y a los 40 s sale la misma escena (el Jetta a 3.3 m del eje del cuerpo que va al sur y el árbol a 4.1 m, fuera de la calzada). Antes, con Overpass a los 40 s, el Jetta quedaba a 18 m de ese cuerpo, del otro lado del camellón.
+  - Si René decide presentar con esto, hace falta una etiqueta nueva sobre ese `main`; la de arriba sigue en `f8bf25fe`.
+
 - **La etiqueta `demo-cesvi-2026-11-29`** marca el `main` con el que se presenta a CESVI: la web, el manifiesto con el build `db3ecf500908643f` y este documento.
 - **De ahí no se cambia nada hasta después de la demo.** Ni fusiones a `main`, ni un manifiesto nuevo, ni tandas nuevas. Lo que se encuentre se anota en la sección 8.
 - **Si alguien rompe algo**, se vuelve a esa versión:

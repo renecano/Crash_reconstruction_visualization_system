@@ -4,7 +4,13 @@ import { fileURLToPath } from "node:url";
 import { avanzar, enMetros, especDeExpediente, type Expediente } from "@croquis/cesvi";
 import { describe, expect, it } from "vitest";
 import { marcarChoque, poseDe, type Calle } from "./escena-facil";
-import { contraLaOrilla, ladoDeLaOrilla } from "./objeto-orilla";
+import {
+  contraLaOrilla,
+  deVueltaEnLaOrilla,
+  ladoDeLaOrilla,
+  objetoDelChoque,
+  objetoSobreCarril,
+} from "./objeto-orilla";
 import { impactosAColocar } from "./pasos-caso";
 
 /**
@@ -146,5 +152,60 @@ describe("el objeto fijo del choque va en la orilla, no en el carril", () => {
   it("la orilla queda donde se dibuja la calle: a la mitad del ancho del eje", () => {
     const borde = avanzar([P.lon, P.lat], 270, 3.5);
     expect(enMetros(borde, [P.lon, P.lat]).este).toBeCloseTo(-3.5, 1);
+  });
+});
+
+describe("con las calles que lleguen después, el objeto nunca queda sobre un carril (René, 2026-11-29)", () => {
+  // Las teselas dieron una sola calle; Overpass, dos cuerpos con camellón (como Paseo Matlatzincas):
+  // el de la izquierda pasa justo donde las teselas ponían la orilla.
+  const kx = 111320 * Math.cos((P.lat * Math.PI) / 180);
+  const cuerpo = (id: number, esteM: number): Calle => ({
+    id,
+    nombre: "Calle Paseo Matlazincas",
+    puntos: [
+      [P.lon + esteM / kx, P.lat + 0.001],
+      [P.lon + esteM / kx, P.lat - 0.001],
+    ],
+    ancho: 7,
+    nodos: [id * 10, id * 10 + 1],
+  });
+  const dosCuerpos = [cuerpo(2, 0), cuerpo(3, -7)];
+  const conChoque = marcarChoque(e0, impactosAColocar(e0), 1, P, 180);
+  const conTeselas = contraLaOrilla(conChoque, [calle], null)!.expediente;
+
+  it("el objeto que se deduce de la pose es el mismo que pone la reconstrucción", () => {
+    const o = objetoDelChoque(conTeselas)!;
+    const pose = poseDe(conTeselas, "V1", "impacto")!;
+    const r = enMetros([o.lon, o.lat], [pose.punto.lon, pose.punto.lat]);
+    const enSpec = objetoDe(conTeselas)!;
+    expect(r.este).toBeCloseTo(enSpec.x, 1);
+    expect(r.norte).toBeCloseTo(enSpec.y, 1);
+  });
+
+  it("con los dos cuerpos de Overpass, el árbol de las teselas queda sobre un carril y vuelve a la orilla", () => {
+    expect(objetoSobreCarril(conTeselas, [calle], null)).toBe(false);
+    expect(objetoSobreCarril(conTeselas, dosCuerpos, null)).toBe(true);
+    const r = deVueltaEnLaOrilla(conTeselas, dosCuerpos, null);
+    expect(r).not.toBe(conTeselas);
+    expect(objetoSobreCarril(r, dosCuerpos, null)).toBe(false);
+  });
+
+  it("lo que movió el perito no se toca; sin cambio, el mismo expediente", () => {
+    const pose = poseDe(conTeselas, "V1", "impacto")!;
+    const movido: Expediente = {
+      ...conTeselas,
+      versiones: (conTeselas.versiones ?? []).map((v) =>
+        v.tipo === "evidencia"
+          ? {
+              ...v,
+              posiciones: (v.posiciones ?? []).map((x) =>
+                x === pose ? { ...x, fuente: "perito" as const } : x,
+              ),
+            }
+          : v,
+      ),
+    };
+    expect(deVueltaEnLaOrilla(movido, dosCuerpos, null)).toBe(movido);
+    expect(deVueltaEnLaOrilla(conTeselas, [calle], null)).toBe(conTeselas);
   });
 });

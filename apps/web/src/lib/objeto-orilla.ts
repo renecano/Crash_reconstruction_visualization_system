@@ -185,3 +185,60 @@ export function contraLaOrilla(
     calle: sobre.calle.nombre,
   };
 }
+
+/**
+ * Dónde está el objeto del primer choque, contra la cara de contacto de su vehículo, como lo dejó
+ * `contraLaOrilla` (el objeto no se guarda aparte: el 3D y el solver lo ponen frente a esa cara). Null
+ * si el choque no es de un vehículo contra un objeto de orilla, o si el vehículo no está colocado.
+ */
+export function objetoDelChoque(e: Expediente): Punto | null {
+  const imp = [...(e.impactos ?? [])].sort((a, b) => (a.orden ?? 1) - (b.orden ?? 1))[0];
+  if (!imp?.objeto_fijo || (imp.vehiculos ?? []).length !== 1) return null;
+  if (!esObjetoDeOrilla(imp.objeto_fijo)) return null;
+  const v = String(imp.vehiculos![0]);
+  const pose = poseDe(e, v, "impacto");
+  const veh = e.vehiculos.find((x) => x.id === v);
+  if (!pose || !veh) return null;
+  const cara =
+    imp.zonas?.find((z) => z.vehiculo === v)?.zona.cara ??
+    (e.danos ?? []).find((d) => d.vehiculo === v && !d.dano_previo)?.zona.cara ??
+    "frontal";
+  const giro = GIRO_CARA[cara] ?? 0;
+  const lateral = giro === 90 || giro === -90;
+  const m = medidasDe(veh);
+  const d = (lateral ? m.ancho : m.largo) / 2 + 0.15;
+  const [lon, lat] = avanzar([pose.punto.lon, pose.punto.lat], normalizar(pose.rumbo + giro), d);
+  return { lon, lat };
+}
+
+/**
+ * El objeto de orilla del choque quedó sobre una calzada de estas calles (René, 2026-11-29: con la
+ * misma narración, el árbol del caso 2 quedaba en la orilla o sobre los carriles según qué calles
+ * llegaban primero). Lo que la narración pone sobre el carril no cuenta.
+ */
+export function objetoSobreCarril(
+  e: Expediente,
+  calles: readonly Calle[],
+  narracion: string | null,
+): boolean {
+  if (narracion && EN_EL_CARRIL.test(narracion)) return false;
+  const p = objetoDelChoque(e);
+  return p !== null && sobreAlgunaCalzada(calles, p, 0);
+}
+
+/**
+ * Con calles nuevas (Overpass después de las teselas, o un reintento), el objeto que Croquis puso en la
+ * orilla vuelve a la orilla si quedó sobre un carril; solo si la pose del vehículo sigue siendo un
+ * supuesto de Croquis (lo que movió el perito no se toca). Si no hace falta, el mismo expediente.
+ */
+export function deVueltaEnLaOrilla(
+  e: Expediente,
+  calles: readonly Calle[],
+  narracion: string | null,
+): Expediente {
+  if (!calles.length || !objetoSobreCarril(e, calles, narracion)) return e;
+  const imp = [...(e.impactos ?? [])].sort((a, b) => (a.orden ?? 1) - (b.orden ?? 1))[0];
+  const pose = imp ? poseDe(e, String(imp.vehiculos?.[0]), "impacto") : null;
+  if (!pose || pose.fuente !== "supuesto") return e;
+  return contraLaOrilla(e, calles, narracion)?.expediente ?? e;
+}

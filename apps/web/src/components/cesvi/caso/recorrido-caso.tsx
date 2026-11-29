@@ -1783,6 +1783,7 @@ export function RecorridoCaso({
             posicionesNarradas={leida.posiciones}
             calles={callesEscena}
             callesFallaron={callesFallaron}
+            callesPorLlegar={callesPorLlegar}
             onReintentarCalles={reintentarCalles}
             lugar={expediente.caso.lugar?.coordenadas ?? null}
             descripcionLugar={expediente.caso.lugar?.descripcion?.valor ?? null}
