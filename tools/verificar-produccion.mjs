@@ -19,6 +19,10 @@
  *       [--solo manifiesto|3d|cifras] [--sin-3d] [--tope-video <min>]
  *
  *   --sin-3d       solo el 2D en la parte del navegador: no baja nada de Blob.
+ *   --solo video   solo el 3D y el video (sin el manifiesto, las etiquetas ni las cifras).
+ *   --sin-ventana  el navegador sin ventana. Por omisión va el Chrome instalado CON ventana, como la
+ *                  tanda (2026-11-29: sin ventana, el Chromium de Playwright no entregó ningún cuadro del
+ *                  3D al video: «El 3D no dibujó ningún cuadro»).
  *   --tope-video   minutos para el video (15 por omisión); en una laptop con tarjeta integrada, más.
  *
  * Baja el build de Unity de Vercel Blob una vez (unos 64 MB) para los puntos 2 a 6: no se corre en
@@ -39,7 +43,10 @@ const arg = (n, def = null) => {
 };
 const URL_SITIO = (arg("url") ?? "https://croquis-sage.vercel.app").replace(/\/$/, "");
 const HUELLA = arg("huella");
-const CANAL = arg("canal");
+const SIN_VENTANA = process.argv.includes("--sin-ventana");
+// El Chrome instalado, como la tanda (`demo-local.ps1 -Despues video-medicion`): el video necesita su
+// codificador y un lienzo que se dibuje en pantalla.
+const CANAL = arg("canal") ?? "chrome";
 const SOLO = arg("solo");
 const SIN_3D = process.argv.includes("--sin-3d");
 const TOPE_VIDEO = arg("tope-video");
@@ -52,7 +59,7 @@ const TMP = join(tmpdir(), `croquis-verificar-${fecha}`);
 mkdirSync(TMP, { recursive: true });
 const puntos = {};
 const anotar = (k, ok, detalle) => (puntos[k] = { ok, detalle });
-const corre = (k) => !SOLO || SOLO === k;
+const corre = (k) => !SOLO || SOLO === k || (SOLO === "video" && k === "3d");
 
 // 1. El manifiesto.
 if (corre("manifiesto")) {
@@ -90,6 +97,7 @@ const playwright = (spec, env) =>
       "-c",
       "playwright.produccion.config.ts",
       spec,
+      ...(SIN_VENTANA ? [] : ["--headed"]),
     ],
     {
       cwd: RAIZ,
@@ -112,11 +120,14 @@ if (corre("3d")) {
     CROQUIS_VERIF: salida,
     ...(SIN_3D ? { CROQUIS_SIN_3D: "1" } : { CROQUIS_PERMITIR_BLOB: "1" }),
     ...(TOPE_VIDEO ? { CROQUIS_VIDEO_TOPE_MIN: TOPE_VIDEO } : {}),
+    ...(SOLO === "video" ? { CROQUIS_SOLO_VIDEO: "1" } : {}),
   });
   const r = existsSync(salida) ? JSON.parse(readFileSync(salida, "utf8")).puntos : {};
   for (const k of SIN_3D
     ? ["etiquetas"]
-    : ["3d", "reposo_medido", "camara_automatica", "etiquetas", "video"])
+    : SOLO === "video"
+      ? ["3d", "video"]
+      : ["3d", "reposo_medido", "camara_automatica", "etiquetas", "video"])
     puntos[k] = r[k] ?? { ok: false, detalle: "la prueba no llegó a este punto" };
 }
 
