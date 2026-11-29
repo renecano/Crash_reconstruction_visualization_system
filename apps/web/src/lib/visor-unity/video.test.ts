@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  lentaDelVideo,
+  lentaPorOmision,
+  rotuloDelCuadro,
   CodificadorAtorado,
   conCodificadores,
   conTope,
@@ -255,5 +258,27 @@ describe("el modo del video según la tarjeta (René, 2026-11-26: medido en la l
     guardarMedida("rapido", m);
     expect(medidaGuardada("rapido")).toBe(200);
     expect(medidaGuardada("maxima")).toBeNull();
+  });
+});
+
+describe("«Cámara lenta en el impacto», para cualquier cámara (René, 2026-11-29)", () => {
+  it("encendida por omisión con la Automática y apagada con las demás", () => {
+    expect(lentaPorOmision("automatica")).toBe(true);
+    expect(lentaPorOmision("cinematica")).toBe(false);
+    expect(lentaPorOmision("conductor:veh-a")).toBe(false);
+    expect(lentaDelVideo(true)).toBe(CAMARA_LENTA_VIDEO);
+    expect(lentaDelVideo(false)).toBeNull();
+  });
+
+  it("la estimación cambia con la casilla: con cámara lenta, más cuadros", () => {
+    const sin = instantesDelVideo(-3, 4, 30, lentaDelVideo(false), null).length;
+    const con = instantesDelVideo(-3, 4, 30, lentaDelVideo(true), null).length;
+    expect(con).toBeGreaterThan(sin);
+  });
+
+  it("el letrero «Cámara lenta ×5» solo si está encendida", () => {
+    expect(rotuloDelCuadro(0, lentaDelVideo(true), null)).toBe("Cámara lenta ×5");
+    expect(rotuloDelCuadro(0, lentaDelVideo(false), null)).toBeNull();
+    expect(rotuloDelCuadro(3, lentaDelVideo(true), null)).toBeNull();
   });
 });

@@ -248,6 +248,26 @@ export const enLenta = (t: number, l: CamaraLenta) => t >= l.desde - 1e-9 && t <
 /** «Cámara lenta ×5». */
 export const rotuloLenta = (l: CamaraLenta) => `Cámara lenta ×${Math.round(1 / l.factor)}`;
 
+/**
+ * «Cámara lenta en el impacto» (René, 2026-11-29): una casilla para cualquier cámara, encendida por
+ * omisión con la «Automática» y apagada con las demás, como antes.
+ */
+export const lentaPorOmision = (camara: string | null) => camara === "automatica";
+/** La cámara lenta del video según la casilla. */
+export const lentaDelVideo = (encendida: boolean): CamaraLenta | null =>
+  encendida ? CAMARA_LENTA_VIDEO : null;
+
+/** El letrero de un cuadro: el del trayecto acelerado, el de la cámara lenta (solo si va) o ninguno. */
+export function rotuloDelCuadro(
+  t: number,
+  lenta: CamaraLenta | null,
+  acelerado: Acelerado | null,
+): string | null {
+  if (acelerado && t < acelerado.hasta) return rotuloAcelerado(acelerado);
+  if (lenta && enLenta(t, lenta)) return rotuloLenta(lenta);
+  return null;
+}
+
 /** «45 s», «3 min 10 s»: lo que dura el video, para elegir antes de grabar. */
 export function duracionVideo(segundos: number): string {
   const s = Math.max(1, Math.round(segundos));
@@ -580,11 +600,7 @@ export async function grabarVideoUnity(o: OpcionesGrabacion): Promise<Blob> {
           cuadro,
           o.logo,
           o.credito ?? null,
-          o.acelerado && instantes[i]! < o.acelerado.hasta
-            ? rotuloAcelerado(o.acelerado)
-            : o.lenta && enLenta(instantes[i]!, o.lenta)
-              ? rotuloLenta(o.lenta)
-              : null,
+          rotuloDelCuadro(instantes[i]!, o.lenta ?? null, o.acelerado ?? null),
         );
         const t2 = performance.now();
         med.componer += t2 - t1;

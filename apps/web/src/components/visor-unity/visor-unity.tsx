@@ -46,7 +46,8 @@ import { BarraReproduccion } from "./barra-reproduccion";
 import { EnRanura, useMarco } from "./marco-vista";
 import {
   aceleradoDelVideo,
-  CAMARA_LENTA_VIDEO,
+  lentaDelVideo,
+  lentaPorOmision,
   duracionVideo,
   FPS_VIDEO,
   grabarVideoUnity,
@@ -625,9 +626,14 @@ export function VisorUnity({
   // omisión, la «Automática» (puente 1.5.0): el contacto siempre a la vista.
   const [dialogoVideo, setDialogoVideo] = useState<string | null>(null);
   const automatica = conCamaraAutomatica(puente?.version);
+  // «Cámara lenta en el impacto» (René, 2026-11-29): para cualquier cámara; por omisión, con la
+  // «Automática».
+  const [lentaVideo, setLentaVideo] = useState(false);
   const abrirDialogoVideo = () => {
     setAvisoVideo(null);
-    setDialogoVideo(automatica ? "automatica" : (elegida?.modo ?? "cinematica"));
+    const cam = automatica ? "automatica" : (elegida?.modo ?? "cinematica");
+    setDialogoVideo(cam);
+    setLentaVideo(lentaPorOmision(cam));
   };
   // «Solo el choque» o «Desde el inicio» (el trayecto previo, René 2026-11-27).
   const [videoDesdeInicio, setVideoDesdeInicio] = useState(false);
@@ -692,7 +698,7 @@ export function VisorUnity({
       // laptops híbridas Chrome reporta la NVIDIA y dibuja en la Intel).
       // La automática lleva el impacto en cámara lenta, con su letrero; «Desde el inicio», el
       // trayecto lejano acelerado para que el video dure ~1 min (René, 2026-11-27).
-      const lenta = camaraVideo === "automatica" ? CAMARA_LENTA_VIDEO : null;
+      const lenta = lentaDelVideo(lentaVideo);
       const acelerado =
         desde < (intervalo.reconstruccion ?? desde)
           ? aceleradoDelVideo(desde, intervalo.reconstruccion!, intervalo.fin, lenta)
@@ -955,7 +961,10 @@ export function VisorUnity({
               <select
                 className="campo"
                 value={dialogoVideo}
-                onChange={(e) => setDialogoVideo(e.target.value)}
+                onChange={(e) => {
+                  setDialogoVideo(e.target.value);
+                  setLentaVideo(lentaPorOmision(e.target.value));
+                }}
                 data-testid="video-camara"
                 autoFocus
               >
@@ -980,7 +989,7 @@ export function VisorUnity({
                   const d0 = inicio
                     ? intervalo.inicio
                     : (intervalo.reconstruccion ?? intervalo.inicio);
-                  const lenta = dialogoVideo === "automatica" ? CAMARA_LENTA_VIDEO : null;
+                  const lenta = lentaDelVideo(lentaVideo);
                   const acel =
                     inicio && intervalo.reconstruccion !== undefined
                       ? aceleradoDelVideo(d0, intervalo.reconstruccion, intervalo.fin, lenta)
@@ -1009,6 +1018,15 @@ export function VisorUnity({
                 ) : null}
               </fieldset>
             ) : null}
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={lentaVideo}
+                onChange={(e) => setLentaVideo(e.target.checked)}
+                data-testid="video-lenta"
+              />
+              Cámara lenta en el impacto
+            </label>
             {dialogoVideo === "automatica" ? (
               <span className="t-nota" data-testid="video-camara-nota">
                 El punto de contacto siempre a la vista: la llegada, el impacto de cerca y en cámara
@@ -1021,7 +1039,7 @@ export function VisorUnity({
                 videoDesdeInicio && intervalo
                   ? intervalo.inicio
                   : (intervalo?.reconstruccion ?? intervalo?.inicio ?? 0);
-              const lenta = dialogoVideo === "automatica" ? CAMARA_LENTA_VIDEO : null;
+              const lenta = lentaDelVideo(lentaVideo);
               const acel =
                 videoDesdeInicio && intervalo?.reconstruccion !== undefined && intervalo
                   ? aceleradoDelVideo(d0, intervalo.reconstruccion, intervalo.fin, lenta)
