@@ -16,7 +16,42 @@ import { formato as F } from "@croquis/cesvi";
 export function protagonista(r: Reconstruccion): VelocidadReconstruida | null {
   const fijados = r.velocidades.filter((v) => v.previa);
   if (!fijados.length) return null;
-  return fijados.reduce((a, b) => (b.previa!.mejor > a.previa!.mejor ? b : a));
+  const masRapido = (xs: readonly VelocidadReconstruida[]) =>
+    xs.reduce((a, b) => (b.previa!.mejor > a.previa!.mejor ? b : a));
+  const p = masRapido(fijados);
+  // El más rápido, salvo que la reconstrucción no lo fije y otro sí (René, 2026-11-29, caso 5 de la
+  // demo: la moto, 28–122 km/h, salía de cifra grande con un mejor ajuste que cambiaba de 32 a 86 según
+  // la máquina, y el camión, 51–57, quedaba abajo).
+  if (!sinFijar(p)) return p;
+  const firmes = fijados.filter((v) => {
+    const a = anchoRelativo(v);
+    return a !== null && a <= RANGO_FIRME;
+  });
+  return firmes.length ? masRapido(firmes) : p;
+}
+
+/**
+ * El ancho del rango (p10–p90) sobre su punto medio: 0.1 es ±5 %. null sin rango (una velocidad
+ * medida, o sin simulaciones).
+ */
+export function anchoRelativo(v: VelocidadReconstruida): number | null {
+  const p = v.previa;
+  if (p?.p10 === undefined || p.p90 === undefined || p.medida) return null;
+  const medio = (p.p10 + p.p90) / 2;
+  return medio > 0 ? (p.p90 - p.p10) / medio : null;
+}
+
+/**
+ * Más ancho que su punto medio (28–122 km/h es 1.25): la reconstrucción sola no fija esa velocidad;
+ * su mejor ajuste no se muestra como cifra.
+ */
+export const RANGO_SIN_FIJAR = 1;
+/** Hasta la mitad de su punto medio (51–57 km/h es 0.11): una velocidad bien fijada. */
+export const RANGO_FIRME = 0.5;
+
+/** ¿La reconstrucción sola no fija la velocidad de este vehículo? */
+export function sinFijar(v: VelocidadReconstruida): boolean {
+  return (anchoRelativo(v) ?? 0) > RANGO_SIN_FIJAR;
 }
 
 export interface RangoDeVelocidad {

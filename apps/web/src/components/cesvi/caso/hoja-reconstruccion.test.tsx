@@ -171,3 +171,48 @@ describe("la proyección del motociclista, aparte (René, 2026-11-28)", () => {
     expect(screen.getByTestId("searle-no-cuadra").textContent).toMatch(/^No cuadra/);
   });
 });
+
+describe("la velocidad que la reconstrucción no fija (René, 2026-11-29, caso 5)", () => {
+  it("la cifra es la del camión; la moto, con su rango y la cota de Searle, sin su mejor ajuste", () => {
+    const valores = Array.from({ length: 32 }, (_, k) => 28 + k * 3);
+    const r = {
+      velocidades: [
+        {
+          vehiculo: "V1",
+          previa: { mejor: 56, p10: 51, p50: 54, p90: 57, muestras: 32 },
+          impacto: { p10: 17, p50: 24, p90: 31, valores },
+        },
+        {
+          vehiculo: "V2",
+          previa: { mejor: 86, p10: 28, p50: 75, p90: 122, muestras: 32 },
+          impacto: { p10: 28, p50: 69, p90: 122, valores },
+        },
+      ],
+      evidencia: ["reposo:veh-a"],
+      ids: { "veh-a": "V1", "veh-b": "V2" },
+      limites: [],
+    } as unknown as Reconstruccion;
+    render(
+      <CifraReconstruccion
+        r={r}
+        nombres={{ V1: "A · International 4300", V2: "B · Italika FT150" }}
+        decisiones={[]}
+        onRepetir={() => undefined}
+        searle={{
+          vehiculo: "V2",
+          distanciaM: 12,
+          kmh: { min: 35, max: 58 },
+          reconstruccionKmh: 69,
+          relacion: "acota",
+          texto: "…",
+          aviso: null,
+        }}
+      />,
+    );
+    expect(screen.getByTestId("cifra-de-quien").textContent).toBe("A · International 4300");
+    expect(screen.getByTestId("velocidad-sin-fijar").textContent).toBe(
+      "B · Italika FT150: la reconstrucción sola no fija su velocidad (entre 28 y 122 km/h). La proyección del motociclista la acota a 35–58 km/h (Searle).",
+    );
+    expect(screen.queryByText("86 km/h")).toBeNull();
+  });
+});

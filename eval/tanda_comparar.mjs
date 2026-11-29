@@ -15,7 +15,9 @@
  *   node eval/tanda_comparar.mjs [--tanda t11]   (por omisión, la vigente)
  *     → eval/results/<tanda>/comparacion.json (sale con 1 si algo no coincide)
  */
+import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -27,11 +29,45 @@ const leer = (r) =>
 /** Lo que coincide «con la precisión de los toques». */
 export const TOLERANCIA_KMH = 1;
 
-const tandas = leer("tools/colaborador/tandas.json");
+// La tanda se corre en su commit fijado, cuyo tandas.json todavía no la trae (René, 2026-11-29: la t15
+// falló aquí). Se busca en el de esta copia, luego en la copia de main que deja tanda.ps1 en la carpeta
+// temporal y, al final, en origin/main.
 const i = process.argv.indexOf("--tanda");
-const id = i > 0 ? process.argv[i + 1] : tandas.vigente;
-const tanda = tandas.tandas[id];
-if (!tanda) throw new Error(`No hay tanda «${id}» en tools/colaborador/tandas.json`);
+const pedida = i > 0 ? process.argv[i + 1] : null;
+const candidatas = [
+  () => leer("tools/colaborador/tandas.json"),
+  () => {
+    const r = join(tmpdir(), "croquis-tanda-main", "tandas.json");
+    return existsSync(r) ? JSON.parse(readFileSync(r, "utf8").replace(/^﻿/, "")) : null;
+  },
+  () => {
+    try {
+      return JSON.parse(
+        execFileSync("git", ["show", "origin/main:tools/colaborador/tandas.json"], {
+          cwd: RAIZ,
+          encoding: "utf8",
+          stdio: ["ignore", "pipe", "ignore"],
+        }),
+      );
+    } catch {
+      return null;
+    }
+  },
+];
+let tandas = null;
+for (const leerTandas of candidatas) {
+  const t = leerTandas();
+  if (t?.tandas?.[pedida ?? t.vigente]) {
+    tandas = t;
+    break;
+  }
+}
+const id = pedida ?? tandas?.vigente;
+const tanda = tandas?.tandas?.[id];
+if (!tanda)
+  throw new Error(
+    `No hay tanda «${pedida ?? "vigente"}» en tools/colaborador/tandas.json (ni en la copia de main de tanda.ps1 ni en origin/main).`,
+  );
 const pasos = new Map(tanda.pasos.map((p) => [p.nombre, p]));
 const opcion = (paso, nombre) =>
   paso ? (new RegExp(`-${nombre}\\s+(\\S+)`).exec(paso.comando)?.[1] ?? null) : null;

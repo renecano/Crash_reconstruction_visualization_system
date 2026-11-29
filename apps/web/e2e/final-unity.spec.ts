@@ -77,6 +77,28 @@ async function casoEnUnity(page: Page): Promise<CasoEnUnity | null> {
   return c ? (JSON.parse(String((c.datos as { json: string }).json)) as CasoEnUnity) : null;
 }
 
+/**
+ * Lo que La escena tiene a la vista (René, 2026-11-29: el caso 7 de la t15 agotó 15 min sin decir qué
+ * pedía): la pregunta y los botones visibles, para fallar con un mensaje claro.
+ */
+async function estadoDeLaEscena(page: Page): Promise<string> {
+  const pregunta = await page
+    .getByTestId("escena-pregunta")
+    .innerText({ timeout: 1000 })
+    .catch(() => "");
+  const botones = await page
+    .locator("[data-testid]:visible")
+    .evaluateAll((els) =>
+      els
+        .filter((e) => e.tagName === "BUTTON" || e.getAttribute("role") === "button")
+        .map((e) => e.getAttribute("data-testid"))
+        .filter((t): t is string => !!t)
+        .slice(0, 40),
+    )
+    .catch(() => [] as string[]);
+  return `pregunta: «${pregunta.replace(/\s+/g, " ").slice(0, 160)}»; botones: ${botones.join(", ")}`;
+}
+
 /** El ejemplo armado como perito y reconstruido; devuelve en cuántos segundos. */
 async function reconstruido(page: Page, clave: string) {
   await page.goto("/cesvi");
@@ -145,14 +167,20 @@ test("daños y entorno: el alcance en la MEX 57, de cerca y con la foto satelita
   const conDano = JSON.stringify(await casoEnUnity(page));
   expect(conDano, "el perfil de daño debe llegar a Unity").toMatch(/"perfil_m":\[\s*-?\d/);
   await foto(page, "entorno-alcance");
-  for (const v of ["V1", "V2"]) {
-    const menu = page.getByTestId(`camaras-de-${v}`);
-    if (await menu.count()) await menu.click();
-    const cerca = page.locator('[data-testid^="camara-cerca"]').first();
-    await expect(cerca, `la cámara de cerca de ${v}`).toBeVisible({ timeout: 10_000 });
-    await cerca.click();
+  // La cámara del daño de cada vehículo (guion de la demo): el menú de cada uno se llama por su id en
+  // la escena (`camaras-de-veh-a`), no por la letra del expediente (René, 2026-11-29: la prueba buscaba
+  // `camaras-de-V1`, no lo encontraba y no fallaba).
+  const menus = page.locator('[data-testid^="camaras-de-"]');
+  await expect(menus.first()).toBeVisible({ timeout: 30_000 });
+  const ids = await menus.evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")!));
+  expect(ids.length, "un menú de cámaras por vehículo").toBeGreaterThanOrEqual(2);
+  for (const id of ids) {
+    await page.getByTestId(id).click();
+    const dano = page.locator('[role="menu"] [role="menuitemradio"][title^="El daño de"]');
+    await expect(dano, `la cámara del daño en ${id}`).toHaveCount(1, { timeout: 10_000 });
+    await dano.click();
     await page.waitForTimeout(2500);
-    await foto(page, `danos-alcance-${v}`);
+    await foto(page, `danos-alcance-${id.replace("camaras-de-", "")}`);
   }
   await page.getByTestId("mapa-real").click();
   const satelital = page.getByTestId("foto-satelital");
@@ -311,6 +339,18 @@ for (const n of [5, 7])
     // (René, 2026-11-29: la escena abre con una o con otras según llegan el lugar y las calles).
     const lista = page.getByTestId("lista-escena");
     const pasos: string[] = [];
+    const t0 = Date.now();
+    let quieto = 0;
+    /** Lo hecho en esta vuelta; si se repite igual o no hay nada que contestar, la prueba falla ya. */
+    const hice = async (paso: string) => {
+      const repetido = pasos.slice(-3).every((x) => x.replace(/ @\d+s$/, "") === paso);
+      pasos.push(`${paso} @${Math.round((Date.now() - t0) / 1000)}s`);
+      quieto = 0;
+      if (pasos.length > 3 && repetido)
+        throw new Error(
+          `La escena no avanza: «${paso}» cuatro veces seguidas. ${await estadoDeLaEscena(page)}. Pasos: ${pasos.join(" · ")}`,
+        );
+    };
     for (let k = 0; k < 60; k++) {
       if (
         await page
@@ -330,40 +370,45 @@ for (const n of [5, 7])
       if (await guia.isVisible().catch(() => false)) await guia.click();
       const si = page.getByTestId("lugar-si");
       if (await si.isVisible().catch(() => false)) {
-        fila.lugar = (await page.getByTestId("lugar-encontrado").innerText()).replace(/\s+/g, " ");
-        pasos.push("lugar-si");
+        fila.lugar = (
+          await page
+            .getByTestId("lugar-encontrado")
+            .innerText({ timeout: 3000 })
+            .catch(() => "")
+        ).replace(/\s+/g, " ");
+        await hice("lugar-si");
         await si.click();
         continue;
       }
       const acepta = page.getByTestId("aceptar-choque");
       if (await acepta.isVisible().catch(() => false)) {
-        pasos.push("aceptar-choque");
+        await hice("aceptar-choque");
         await acepta.click();
         continue;
       }
       if (await lista.isVisible().catch(() => false)) {
         const confirmar = page.locator('[data-testid^="confirmar-"]').first();
         if (await confirmar.isVisible().catch(() => false)) {
-          pasos.push(String(await confirmar.getAttribute("data-testid")));
+          await hice(String(await confirmar.getAttribute("data-testid")));
           await confirmar.click();
           continue;
         }
         const marcar = page.locator('[data-testid^="marcar-"]').first();
         if (await marcar.isVisible().catch(() => false)) {
-          pasos.push(String(await marcar.getAttribute("data-testid")));
+          await hice(String(await marcar.getAttribute("data-testid")));
           await marcar.click();
           continue;
         }
       }
       const flecha = page.locator('[data-testid^="opcion-flecha-"][data-propuesta="si"]').first();
       if (await flecha.isVisible().catch(() => false)) {
-        pasos.push(`flecha: ${(await flecha.innerText()).replace(/\s+/g, " ").slice(0, 60)}`);
+        await hice(`flecha: ${(await flecha.innerText()).replace(/\s+/g, " ").slice(0, 60)}`);
         await flecha.click();
         continue;
       }
       const narrada = page.getByTestId("final-narracion");
       if (await narrada.isVisible().catch(() => false)) {
-        pasos.push("reposo narrado");
+        await hice("reposo narrado");
         await narrada.click();
         await page.getByTestId("listo-final").click();
         continue;
@@ -372,18 +417,36 @@ for (const n of [5, 7])
       for (const b of ["golpe-nose", "otros-no", "paso-listo", "terreno-liso"]) {
         const x = page.getByTestId(b);
         if (await x.isVisible().catch(() => false)) {
-          pasos.push(b);
+          await hice(b);
           await x.click();
           hecho = true;
           break;
         }
       }
-      if (!hecho) await page.waitForTimeout(1500);
+      if (!hecho) {
+        // 30 s sin nada que esta prueba sepa contestar: se dice qué pide La escena.
+        if (++quieto >= 20)
+          throw new Error(
+            `La escena pide algo que la prueba no contesta. ${await estadoDeLaEscena(page)}. Pasos: ${pasos.join(" · ")}`,
+          );
+        await page.waitForTimeout(1500);
+      }
     }
     fila.pasos = pasos;
+    if (
+      !(await page
+        .getByTestId("avance-ver-reconstruccion")
+        .or(page.getByTestId("lista-ver-reconstruccion"))
+        .first()
+        .isEnabled()
+        .catch(() => false))
+    )
+      throw new Error(
+        `La escena no quedó lista en 60 vueltas. ${await estadoDeLaEscena(page)}. Pasos: ${pasos.join(" · ")}`,
+      );
     // Los dos reposos los dice la narración: La escena tiene que haberlos ofrecido.
     expect(
-      pasos.filter((x) => x === "reposo narrado"),
+      pasos.filter((x) => x.startsWith("reposo narrado")),
       pasos.join(" · "),
     ).toHaveLength(2);
     await foto(page, `motociclista-caso${n}-escena`);

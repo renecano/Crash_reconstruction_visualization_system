@@ -24,6 +24,7 @@ import {
   protagonista,
   rangoDeVelocidad,
   sinDispersion,
+  sinFijar,
 } from "@/lib/reconstruccion-lab";
 import { METODO } from "@/lib/textos-caso";
 import { Cuenta } from "../movimiento";
@@ -51,6 +52,9 @@ export function CifraReconstruccion({
   const barras = histograma(i?.valores ?? [], i?.p10, i?.p90, mejor);
   const muestras = i?.valores?.length ?? 0;
   const otras = r.velocidades.filter((x) => x.vehiculo !== v?.vehiculo);
+  // Los que la reconstrucción sola no fija (René, 2026-11-29): su rango y, si es la moto, la cota de la
+  // proyección del motociclista; nunca su mejor ajuste como cifra.
+  const sueltas = otras.filter((x) => x.previa && sinFijar(x));
   const n = r.evidencia.length;
   const quieta = v ? sinDispersion(v) : false;
   const rango = v ? rangoDeVelocidad(v) : null;
@@ -179,6 +183,22 @@ export function CifraReconstruccion({
               evidencia y de los supuestos. Revisa los límites antes de citar la cifra.
             </p>
           ) : null}
+          {sueltas.map((o) => {
+            const ra = rangoDeVelocidad(o);
+            const conSearle = searle && searle.vehiculo === o.vehiculo ? searle : null;
+            return (
+              <p key={`suelta-${o.vehiculo}`} className="t-nota" data-testid="velocidad-sin-fijar">
+                {nombres[o.vehiculo] ?? o.vehiculo}: la reconstrucción sola no fija su velocidad
+                {ra
+                  ? ` (entre ${F.rangoKmh(ra.p10, ra.p90, "reconstruccion").replace("–", " y ")} km/h)`
+                  : ""}
+                .
+                {conSearle
+                  ? ` La proyección del motociclista la acota a ${F.rangoKmh(conSearle.kmh.min, conSearle.kmh.max, "reconstruccion")} km/h (Searle).`
+                  : ""}
+              </p>
+            );
+          })}
           {contras.map((c) => (
             <p
               key={c}
@@ -321,7 +341,9 @@ export function CifraReconstruccion({
             <dt className="t-nota">{nombres[o.vehiculo] ?? o.vehiculo}</dt>
             <dd className="font-mono text-[0.875rem]">
               {o.previa
-                ? F.kmhConUnidad(o.previa.mejor, "reconstruccion")
+                ? sinFijar(o) && rangoDeVelocidad(o)
+                  ? `${F.rangoKmh(rangoDeVelocidad(o)!.p10, rangoDeVelocidad(o)!.p90, "reconstruccion")} km/h, sin fijar`
+                  : F.kmhConUnidad(o.previa.mejor, "reconstruccion")
                 : sinCifraEnTexto(r, o.vehiculo)}
             </dd>
           </div>
