@@ -15,6 +15,7 @@ import {
   listaDeLaEscena,
   listaLista,
   proponerEscena,
+  rumboDelSentido,
 } from "./escena-propuesta";
 import { INCLINACION_DEG } from "./objeto-orilla";
 import { impactosAColocar } from "./pasos-caso";
@@ -260,6 +261,24 @@ describe("una sola calle narrada, sin cruce (René, 2026-11-25)", () => {
         "El hecho se ubica en el cruce de la calle Olivos y la calle Laureles.",
         lugar,
       ),
+    ).toBeNull();
+  });
+});
+
+describe("el rumbo hacia un destino narrado (René, 2026-11-28, caso 6)", () => {
+  const s = {
+    tipo: "destino" as const,
+    destino: "Bahía de Kino",
+    cita: "en dirección a Bahía de Kino",
+  };
+  it("lejos del destino, el rumbo hacia él", () => {
+    const r = rumboDelSentido(s, { lat: 28.82, lon: -111.94 }, { lat: 29.07, lon: -110.95 });
+    expect(r!.rumbo).toBeGreaterThan(240);
+    expect(r!.rumbo).toBeLessThan(260);
+  });
+  it("a menos de 3 km (el lugar ya está en el pueblo), no: su centro no dice por dónde iba", () => {
+    expect(
+      rumboDelSentido(s, { lat: 28.8195, lon: -111.9432 }, { lat: 28.828456, lon: -111.9336294 }),
     ).toBeNull();
   });
 });
