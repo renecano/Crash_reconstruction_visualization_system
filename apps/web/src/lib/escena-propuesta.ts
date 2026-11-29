@@ -628,10 +628,23 @@ export function rumboDelSentido(
 ): { rumbo: number; cita: string } | null {
   if (!s) return null;
   if (s.tipo === "cardinal" && s.rumbo !== undefined) return { rumbo: s.rumbo, cita: s.cita };
-  if (s.tipo === "destino" && destino && desde)
+  if (s.tipo === "destino" && destino && desde && metrosEntre(desde, destino) >= DESTINO_CERCA_M)
     return { rumbo: rumboHacia(desde, destino), cita: s.cita };
   return null;
 }
+
+/**
+ * A menos de 3 km, el rumbo hacia el centro del destino no dice por dónde iba el vehículo (René,
+ * 2026-11-28, caso 6 de la demo: «poco antes de llegar a Bahía de Kino» daba el suroeste, hacia el
+ * centro del pueblo, y el choque se pasaba a una calle del pueblo que va en ese sentido).
+ */
+export const DESTINO_CERCA_M = 3000;
+const metrosEntre = (a: Punto, b: Punto) => {
+  const k = Math.PI / 180;
+  const x = (b.lon - a.lon) * k * Math.cos(((a.lat + b.lat) / 2) * k);
+  const y = (b.lat - a.lat) * k;
+  return Math.hypot(x, y) * 6_371_000;
+};
 
 /**
  * Si se puede ver la reconstrucción desde la lista (ronda 4; René, 2026-11-20: la medición y una
