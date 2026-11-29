@@ -1,0 +1,35 @@
+{
+ "fecha": "2026-11-29T14:45:55.556Z",
+ "sitio": "https://croquis-sage.vercel.app",
+ "huella_esperada": "db3ecf500908643f",
+ "puntos": {
+  "manifiesto": {
+   "ok": true,
+   "detalle": "huella db3ecf500908643f, puente 1.5.0; sus cuatro archivos están en Blob"
+  },
+  "3d": {
+   "ok": true,
+   "detalle": "cargó en 22.9 s"
+  },
+  "reposo_medido": {
+   "ok": true,
+   "detalle": "el 3D recibe la versión «Reposo medido»"
+  },
+  "camara_automatica": {
+   "ok": true,
+   "detalle": "«Automática: la llegada, el impacto y el final» en la barra"
+  },
+  "etiquetas": {
+   "ok": true,
+   "detalle": "1 letrero de versión en el 3D (revisa la captura: C:\\Users\\REN~1\\AppData\\Local\\Temp\\croquis-verificar-2026-11-29T14-39-13\\verificar-3d-3d.jpg); en el 2D, 11 etiquetas, ninguna encimada"
+  },
+  "video": {
+   "ok": true,
+   "detalle": "192 s; 1920×1080, 13.2 s de video, 22.7 MB"
+  },
+  "cifras": {
+   "ok": true,
+   "detalle": "✓ axa.v2: 57 (55–79) (índice 57 km/h (55–79)); ✓ ejemplos.crucero: 20 (rango 1–27) (índice 20 km/h (1–27)); ✓ ejemplos.alcance: 53 (rango 44–53) (índice 53 km/h (44–53)); ✓ ejemplos.carambola: 24 (rango 20–32) (índice 24 km/h (20–32)); ✓ ejemplos.reversa: 20 (rango 17–26) (índice 20 km/h (17–26)); ✓ ejemplos.poste: 50 (rango 47–52) (índice 50 km/h (47–52))"
+  }
+ }
+}
