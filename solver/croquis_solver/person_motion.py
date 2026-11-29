@@ -147,8 +147,8 @@ def ride_track(
         yaw = vehicle.yaw[i]
         track.append(
             vehicle.t[i],
-            vehicle.x[i] - seat_back_m * math.cos(yaw),
-            vehicle.y[i] - seat_back_m * math.sin(yaw),
+            vehicle.x[i] - seat_back_m * dmath.cos(yaw),
+            vehicle.y[i] - seat_back_m * dmath.sin(yaw),
             cg_height,
             yaw,
         )
