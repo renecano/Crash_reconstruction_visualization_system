@@ -1,0 +1,57 @@
+{
+  "fecha": "2026-11-29T02:35:09.770Z",
+  "filas": [
+    {
+      "prueba": "ysi",
+      "segundos_reconstruir": 1.871,
+      "kmh": 60,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Laptop GPU (0x00002820) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    {
+      "prueba": "danos-entorno-satelite",
+      "segundos_reconstruir": 2.41,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Laptop GPU (0x00002820) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    {
+      "prueba": "presentar",
+      "segundos_reconstruir": 2.91,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Laptop GPU (0x00002820) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    {
+      "prueba": "arida-sonora",
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Laptop GPU (0x00002820) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    {
+      "prueba": "motociclista-caso5",
+      "lugar": "Croquis encontró: la MEX 134 a la altura de Santa Cruz Cuahutenco · la referencia narrada · revisa que sea. El punto de la MEX 134 más cercano a Santa Cruz Cuahutenco (a 580 m), según el mapa; la narración no da el kilómetro. Datos de OpenStreetMap (© OpenStreetMap contributors). Sí, aquí fue Moverlo",
+      "pasos": [
+        "marcar-choque-1",
+        "confirmar-choque-1",
+        "confirmar-direccion-V1",
+        "confirmar-direccion-V2",
+        "marcar-final-V1",
+        "  reposo narrado: true",
+        "marcar-final-V2",
+        "  reposo narrado: true"
+      ],
+      "cifra": "Repetir Velocidad antes del impacto La reconstrucción no cuadra: Croquis no presenta una velocidad. A · International 4300: en la animación llega al choque a 16 km/h, y la cifra dice que llega entre 0 y 9. La animación no mostraría lo que dice la cifra. Revisa las posiciones de impacto y finales, y el rumbo de cada vehículo. El 3D muestra a cada vehículo donde quedó, sin animar el choque, hasta que cuadre. A · International 4300 no cuadra: Croquis no presenta su velocidad B · Italika FT150 no cuadra: Croquis no presenta su velocidad Lo fijan 6 evidencias",
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Laptop GPU (0x00002820) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    {
+      "prueba": "motociclista-caso7",
+      "lugar": "Croquis encontró: Cruce de Lerdo de Tejada con Nicolás Bravo, C.P. 50000, Toluca · el cruce de las dos calles en OpenStreetMap · revisa que sea. El cruce de Lerdo de Tejada y Nicolás Bravo más cercano al centro de Toluca (a 100 m), como dice la narración. Hay otros 3 más lejos (el siguiente, a 1.7 km): si no es este, márcalo. Sí, aquí fue Moverlo",
+      "pasos": [
+        "marcar-choque-1",
+        "confirmar-choque-1",
+        "confirmar-direccion-V1",
+        "confirmar-direccion-V2",
+        "marcar-final-V1",
+        "  reposo narrado: true",
+        "marcar-final-V2",
+        "  reposo narrado: true"
+      ],
+      "cifra": "Repetir Velocidad antes del impacto 5 km/h B · Honda CB190R Velocidad medida, no ajustada 32 34 36 38 40 42 44 46 48 km/h Cada punto es una de las 27 simulaciones, al contacto: el mismo choque con lo incierto dentro de su rango. El corchete marca donde cae el 80 %. mejor ajuste. Los percentiles de las simulaciones A · Nissan Versa 17 km/h Lo fijan 5 evidencias",
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Laptop GPU (0x00002820) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    }
+  ]
+}
