@@ -35,22 +35,15 @@ export const LIMITES_LGMSV: readonly { tipos: readonly string[]; kmh: number; in
     kmh: 80,
     inciso: "e) carriles centrales de acceso controlado",
   },
+  // `secondary` y superiores son vías primarias en zona urbana (René, 2026-11-29: Tollocan y
+  // Matlatzincas, `secondary` y `trunk` sin maxspeed, a 50 km/h). El `maxspeed` de OSM manda sobre esto.
   {
-    tipos: ["trunk", "trunk_link", "primary", "primary_link"],
+    tipos: ["trunk", "trunk_link", "primary", "primary_link", "secondary", "secondary_link"],
     kmh: 50,
     inciso: "d) avenidas primarias sin acceso controlado",
   },
   {
-    tipos: [
-      "secondary",
-      "secondary_link",
-      "tertiary",
-      "tertiary_link",
-      "residential",
-      "unclassified",
-      "living_street",
-      "service",
-    ],
+    tipos: ["tertiary", "tertiary_link", "residential", "unclassified", "living_street", "service"],
     kmh: 30,
     inciso: "c) calles secundarias y terciarias",
   },

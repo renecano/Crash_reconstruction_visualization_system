@@ -512,16 +512,17 @@ describe("el límite de la vía por donde circulaba (René, 2026-11-23)", () => 
     expect(limiteEnElChoque(crucero, C, { rumbo: 0, lugar: lugarCrucero })!.kmh).toBe(50);
   });
 
-  it("sin maxspeed, la clase de OpenStreetMap va antes que el nombre (René, 2026-11-29)", () => {
-    // Tollocan junto al árbol: «secondary» y sin maxspeed. Antes (2026-11-23) tomaba «avenida» del lugar
-    // narrado; desde el 2026-11-29 manda la clase de OSM y el nombre es el último recurso.
+  it("sin maxspeed, la clase de OpenStreetMap: «secondary» y mayores son vía primaria, 50 (René, 2026-11-29)", () => {
+    // Tollocan junto al árbol: «secondary» y sin maxspeed.
     const sinLimite = calles.map((c) =>
       c.id === 1 ? { ...c, tipo: "secondary", maxspeed: undefined } : c,
     );
     expect(limiteEnElChoque(sinLimite, C, { rumbo: 270, lugar })).toMatchObject({
-      kmh: 30,
-      fuente: expect.stringContaining("Paseo Tollocan"),
+      kmh: 50,
+      fuente: expect.stringContaining("avenidas primarias"),
     });
+    // El maxspeed manda: con 70 publicado, 70.
+    expect(limiteEnElChoque(calles, C, { rumbo: 270, lugar })!.kmh).toBe(70);
   });
 
   it("Matlatzincas: la troncal por la que circulaba, no la transversal ni la palabra «Calle» (René, 2026-11-29)", () => {

@@ -9,11 +9,24 @@
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { escenaDeNarracion, separarLugarYSentido } from "@croquis/cesvi";
+import { escenaDeNarracion, rumboDeLlegada, separarLugarYSentido } from "@croquis/cesvi";
 import { describe, expect, it } from "vitest";
-import { callesDe, limiteEnElChoque, poseDe, sobreCalle } from "./escena-facil";
+import {
+  callesDe,
+  elegirDireccion,
+  limiteEnElChoque,
+  mismaCalleNarrada,
+  nombreComparable,
+  poseDe,
+  sobreCalle,
+} from "./escena-facil";
 import { proponerEscena, rumboDelSentido } from "./escena-propuesta";
-import { anchoComoEl3d, objetoDelChoque, objetoSobreCarril } from "./objeto-orilla";
+import {
+  anchoComoEl3d,
+  conElObjetoFueraDelCarril,
+  objetoDelChoque,
+  objetoSobreCarril,
+} from "./objeto-orilla";
 import { impactosAColocar } from "./pasos-caso";
 
 const raiz = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
@@ -93,5 +106,48 @@ describe("el caso 2 en Paseo de los Matlatzincas", () => {
       expect(l.fuente).not.toContain("San Miguel");
       expect(l.fuente).not.toContain("«Calle»");
     }
+  });
+});
+
+describe("el caso 2 por la ruta del navegador: «Confirmar» en la lista de La escena (René, 2026-11-29)", () => {
+  // Lo que hace `confirmarItem` al confirmar «V1: venía por …»: elige esa dirección en el punto del
+  // choque. Antes volvía a poner al Jetta sobre su carril y el árbol quedaba a media calle.
+  const confirmar = (arreglado: boolean) => {
+    const p = escena(0);
+    const e = p.expediente;
+    const pose = poseDe(e, "V1", "impacto")!;
+    const elegido = elegirDireccion(
+      e,
+      impactosAColocar(e),
+      "V1",
+      rumboDeLlegada(e, "V1", pose.rumbo),
+      (k) => p.puntos[k] ?? null,
+    );
+    return arreglado ? conElObjetoFueraDelCarril(elegido, calles, lecturas[0]!.narracion) : elegido;
+  };
+
+  it("sin el arreglo, el árbol caía sobre un carril (así lo vio René en producción)", () => {
+    const e = confirmar(false);
+    expect(enAlgunaCalzada(objetoDelChoque(e)!)).toBe(true);
+  });
+
+  it("confirmado, el árbol sigue fuera de toda calzada y el impacto fuera del arroyo", () => {
+    const e = confirmar(true);
+    expect(enAlgunaCalzada(objetoDelChoque(e)!)).toBe(false);
+    const pose = poseDe(e, "V1", "impacto")!;
+    expect(enAlgunaCalzada(pose.punto)).toBe(false);
+    // Confirmar no es mover a mano: queda como dato del perito.
+    expect(pose.fuente).toBe("perito");
+  });
+});
+
+describe("el paso del lugar no se contradice (René, 2026-11-29)", () => {
+  it("«Calle Paseo Matlazincas» del mapa es «Paseo de los Matlatzincas» de la narración", () => {
+    expect(
+      mismaCalleNarrada("Calle Paseo Matlazincas", nombreComparable("Paseo de los Matlatzincas")),
+    ).toBe(true);
+    expect(
+      mismaCalleNarrada("Calle San Miguel", nombreComparable("Paseo de los Matlatzincas")),
+    ).toBe(false);
   });
 });

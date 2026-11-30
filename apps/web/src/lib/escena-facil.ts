@@ -542,8 +542,10 @@ export interface Cruce {
  * o por inclusión del nombre completo.
  */
 export function mismaCalleNarrada(delMapa: string, narradaComparable: string): boolean {
-  const x = nombreComparable(delMapa);
-  const b = narradaComparable;
+  // «tz» o «z» (René, 2026-11-29): «Paseo de los Matlatzincas» es «Calle Paseo Matlazincas» en OSM, y
+  // La escena decía que no estaba mientras el buscador la encontraba.
+  const x = nombreComparable(delMapa).replace(/tz/g, "z");
+  const b = narradaComparable.replace(/tz/g, "z");
   if (x === b || x.includes(b) || b.includes(x)) return true;
   const palabras = (s: string) =>
     s.split(/\s+/).filter((w) => w.length > 2 && !/^(?:de|del|la|las|los|el|y)$/.test(w));
