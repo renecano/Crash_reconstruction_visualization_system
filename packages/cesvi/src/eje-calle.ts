@@ -39,6 +39,8 @@ export interface EjeCalle {
   nombre: string | null;
   /** Cuánto gira la calle entre 30 m antes y 30 m después del choque (grados). */
   giro_deg: number;
+  /** El ancho de la calzada elegida (m), si se sabe. */
+  ancho_m?: number;
 }
 
 const acumulada = (pts: readonly P[]) => {
@@ -91,14 +93,36 @@ export function enEje(pts: readonly P[], s: number): { p: P; t: P } {
  * cerca o si la calle es recta (con menos de `GIRO_MINIMO_DEG` de giro).
  */
 export function ejeDeLaCalle(
-  vias: readonly { tipo: string; nombre?: string; puntos: P[] }[],
+  vias: readonly {
+    tipo: string;
+    nombre?: string;
+    puntos: P[];
+    /** De un solo sentido: 1 en el orden de sus puntos, -1 al revés. */
+    unSentido?: 1 | -1;
+    /** El ancho de su calzada (m), para acotar el arranque a su carril. */
+    ancho?: number;
+  }[],
   choque: P,
+  /** El rumbo de marcha del vehículo (radianes, en el plano de la escena), si se sabe. */
+  marchaRad?: number | null,
 ): EjeCalle | null {
-  let mejor: { v: (typeof vias)[number]; d: number } | null = null;
+  // En una vía de dos cuerpos, la calzada de su sentido, aunque la otra quede más cerca del choque
+  // (René, 2026-11-29: el Jetta del caso 2 chocó en el camellón de Matlatzincas, entre los dos).
+  const enSuSentido = (v: (typeof vias)[number]): boolean => {
+    if (!v.unSentido || marchaRad == null) return false;
+    const { s } = proyectar(v.puntos, choque);
+    const t = enEje(v.puntos, s).t;
+    const c = Math.cos(marchaRad) * t.x + Math.sin(marchaRad) * t.y;
+    return c * v.unSentido > Math.cos((35 * Math.PI) / 180);
+  };
+  let mejor: { v: (typeof vias)[number]; d: number; suya: boolean } | null = null;
   for (const v of vias) {
     if (!VIAS_DE_VEHICULOS.has(v.tipo) || v.puntos.length < 2) continue;
     const { d } = proyectar(v.puntos, choque);
-    if (d <= ALCANCE_VIA_M && (!mejor || d < mejor.d)) mejor = { v, d };
+    if (d > ALCANCE_VIA_M) continue;
+    const suya = enSuSentido(v);
+    if (!mejor || (suya && !mejor.suya) || (suya === mejor.suya && d < mejor.d))
+      mejor = { v, d, suya };
   }
   if (!mejor) return null;
   const pts = mejor.v.puntos;
@@ -129,6 +153,7 @@ export function ejeDeLaCalle(
     })),
     nombre: mejor.v.nombre ?? null,
     giro_deg: Math.round(giro),
+    ...(mejor.v.ancho ? { ancho_m: mejor.v.ancho } : {}),
   };
 }
 
@@ -141,12 +166,19 @@ export function arranqueSobreElEje(
   choque: P,
   rumboRad: number,
   atras: number,
+  /**
+   * Lo más lejos del eje que puede arrancar (m). Si el choque fue fuera de la calzada (contra un objeto
+   * en la orilla o el camellón), el vehículo venía por su carril y salió: no arranca fuera de ella
+   * (René, 2026-11-29). Sin el dato, a la misma distancia del eje que el choque, como antes.
+   */
+  ladoMax: number | null = null,
 ): { x: number; y: number; rumboRad: number } {
   const { s } = proyectar(eje, choque);
   const { p, t } = enEje(eje, s);
   const signo = Math.cos(rumboRad) * t.x + Math.sin(rumboRad) * t.y >= 0 ? 1 : -1;
   const n = { x: -t.y * signo, y: t.x * signo };
-  const lado = (choque.x - p.x) * n.x + (choque.y - p.y) * n.y;
+  const lado0 = (choque.x - p.x) * n.x + (choque.y - p.y) * n.y;
+  const lado = ladoMax !== null && Math.abs(lado0) > ladoMax ? Math.sign(lado0) * ladoMax : lado0;
   const a = enEje(eje, s - signo * atras);
   const na = { x: -a.t.y * signo, y: a.t.x * signo };
   return {

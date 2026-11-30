@@ -14,6 +14,7 @@
  * eventos posteriores (`segundo_impacto`); el solver los resuelve cuando el par se toca.
  */
 import { buildSpec, fact, emptyFacts, type Fact } from "@croquis/extraction";
+import { viaWidthM } from "@croquis/scene-schema";
 import {
   ANGLE_BOUND_DEG,
   applyValues,
@@ -835,13 +836,29 @@ export function especDeExpediente(e0: Expediente, specId = "caso-nuevo"): Escena
   let ejeReal: EjeCalle | null = null;
   if (origen && guardadas && primeraPose) {
     const choque = local(primeraPose.punto);
+    // Con su sentido y su ancho (René, 2026-11-29): en una vía de dos cuerpos, el eje del cuerpo por
+    // el que circulaba el primero del choque, y el arranque dentro de su calzada.
+    const sentido = (s: string | undefined): 1 | -1 | undefined =>
+      s === "-1" ? -1 : s === "yes" || s === "1" || s === "true" ? 1 : undefined;
     ejeReal = ejeDeLaCalle(
-      viasDelNivel(e).map((v) => ({
-        tipo: v.tipo,
-        ...(v.nombre ? { nombre: v.nombre } : {}),
-        puntos: v.puntos.map(([lon, lat]) => local({ lat, lon })),
-      })),
+      viasDelNivel(e).map((v) => {
+        const un = sentido(v.sentido_unico);
+        const carriles = Number.parseInt(v.carriles ?? "", 10);
+        const ancho = Number.parseFloat(v.ancho ?? "");
+        return {
+          tipo: v.tipo,
+          ...(v.nombre ? { nombre: v.nombre } : {}),
+          puntos: v.puntos.map(([lon, lat]) => local({ lat, lon })),
+          ...(un ? { unSentido: un } : {}),
+          ancho: viaWidthM({
+            tipo: v.tipo,
+            ...(Number.isFinite(carriles) && carriles > 0 ? { carriles } : {}),
+            ...(Number.isFinite(ancho) && ancho > 0 ? { ancho_m: ancho } : {}),
+          }),
+        };
+      }),
       choque,
+      (rumboEscena(primeraPose.rumbo ?? 0) * Math.PI) / 180,
     );
   }
   if (ejeReal) {
@@ -864,6 +881,9 @@ export function especDeExpediente(e0: Expediente, specId = "caso-nuevo"): Escena
         p,
         (rumboEscena(imp.rumbo) * Math.PI) / 180,
         arranqueAntes(v.id),
+        // Un choque fuera de la calzada (contra el objeto de la orilla o del camellón): venía por su
+        // carril, a medio carril del borde, y salió.
+        ejeReal.ancho_m ? Math.max(0, ejeReal.ancho_m / 2 - 1.75) : null,
       );
       sv.posicion_inicial = {
         x: Math.round(a.x * 1000) / 1000,
