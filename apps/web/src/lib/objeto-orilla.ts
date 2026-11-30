@@ -293,5 +293,31 @@ export function deVueltaEnLaOrilla(
   const imp = [...(e.impactos ?? [])].sort((a, b) => (a.orden ?? 1) - (b.orden ?? 1))[0];
   const pose = imp ? poseDe(e, String(imp.vehiculos?.[0]), "impacto") : null;
   if (!pose || pose.fuente !== "supuesto") return e;
-  return contraLaOrilla(e, calles, narracion)?.expediente ?? e;
+  const r = contraLaOrilla(e, calles, narracion)?.expediente;
+  // Si ni así sale del carril, no se toca (y no se vuelve a intentar con cada render).
+  return r && !objetoSobreCarril(r, calles, narracion) ? r : e;
+}
+
+/**
+ * Después de elegir o confirmar la dirección de un vehículo (René, 2026-11-29: «Confirmar» en La
+ * escena volvía a poner al Jetta en el punto del choque, sobre su carril, y el árbol quedaba a media
+ * calle): si el objeto de orilla quedó sobre un carril, vuelve a la orilla, con la pose del vehículo
+ * con la misma fuente que tenía (elegir la dirección no es mover a mano). Si no, el mismo expediente.
+ */
+export function conElObjetoFueraDelCarril(
+  e: Expediente,
+  calles: readonly Calle[],
+  narracion: string | null,
+): Expediente {
+  if (!calles.length || !objetoSobreCarril(e, calles, narracion)) return e;
+  const r = contraLaOrilla(e, calles, narracion);
+  if (!r || objetoSobreCarril(r.expediente, calles, narracion)) return e;
+  const imp = [...(e.impactos ?? [])].sort((a, b) => (a.orden ?? 1) - (b.orden ?? 1))[0];
+  const v = String(imp?.vehiculos?.[0]);
+  const antes = poseDe(e, v, "impacto");
+  const ahora = poseDe(r.expediente, v, "impacto");
+  if (!antes || !ahora) return r.expediente;
+  return conPosicion(r.expediente, { ...ahora, fuente: antes.fuente } as Parameters<
+    typeof conPosicion
+  >[1]);
 }

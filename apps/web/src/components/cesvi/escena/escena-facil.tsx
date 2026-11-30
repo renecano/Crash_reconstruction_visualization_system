@@ -52,7 +52,7 @@ import {
   volcaduraSinChoque,
 } from "@croquis/cesvi";
 import { overpassDeTeselas, type OverpassResponse } from "@croquis/croquis-2d";
-import { deVueltaEnLaOrilla } from "@/lib/objeto-orilla";
+import { conElObjetoFueraDelCarril, deVueltaEnLaOrilla } from "@/lib/objeto-orilla";
 import { RADIO_CALLES_M } from "@/lib/calles-del-mapa";
 import { useSearchParams } from "next/navigation";
 import { HerramientasEscena, ListaEscena } from "./lista-escena";
@@ -844,8 +844,13 @@ export function EscenaFacil({
   // Si las calles cambian después de proponer (Overpass en un reintento, después de las teselas), el
   // objeto que Croquis puso en la orilla vuelve a la orilla de las calles nuevas: nunca sobre un
   // carril (René, 2026-11-29). Lo que movió el perito no se toca.
+  // Una vez por juego de calles (por sus ids), no en cada render: las calles guardadas se rearman.
+  const callesVistas = useRef<string | null>(null);
   useEffect(() => {
     if (!callesMapa.length) return;
+    const clave = callesMapa.map((c) => c.id).join(",");
+    if (callesVistas.current === clave) return;
+    callesVistas.current = clave;
     const otra = deVueltaEnLaOrilla(estado.expediente, callesMapa, narracion);
     if (otra !== estado.expediente) onEstado({ ...estado, expediente: otra });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- solo cuando cambian las calles
@@ -942,7 +947,11 @@ export function EscenaFacil({
     if (!c) return;
     const siguiente: EstadoEscena = {
       ...estado,
-      expediente: elegirDireccion(e, impactos, v, rumbo, puntoChoque, noSe),
+      expediente: conElObjetoFueraDelCarril(
+        elegirDireccion(e, impactos, v, rumbo, puntoChoque, noSe),
+        callesMapa,
+        narracion,
+      ),
       direccionesNoSe: noSe
         ? [...new Set([...estado.direccionesNoSe, v])]
         : estado.direccionesNoSe.filter((x) => x !== v),
@@ -2999,12 +3008,10 @@ export function EscenaFacil({
       cambiar(
         {
           ...estado,
-          expediente: elegirDireccion(
-            e,
-            impactos,
-            v,
-            rumboDeLlegada(e, v, pose.rumbo),
-            puntoChoque,
+          expediente: conElObjetoFueraDelCarril(
+            elegirDireccion(e, impactos, v, rumboDeLlegada(e, v, pose.rumbo), puntoChoque),
+            callesMapa,
+            narracion,
           ),
         },
         exito(`¡Listo! Confirmaste por dónde venía ${nombres[v] ?? v}.`),
