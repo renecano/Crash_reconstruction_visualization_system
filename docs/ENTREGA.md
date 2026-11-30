@@ -42,30 +42,39 @@ Para el equipo, a partir del 29 de noviembre de 2026, ya sin Claude Code. Dice c
 
 ### 0.1. La versión de la demo, congelada
 
-- **Después de la etiqueta, por pedido de René (2026-11-29, noche):** La escena se arma siempre con las mismas calles.
-  - Con la misma narración del caso 2, el árbol quedaba en la orilla o sobre los carriles según qué llegaba primero: las teselas del mapa (casi de inmediato) o Overpass (hasta un minuto). La escena se armaba una vez, con las primeras calles; luego el caso guardaba las de Overpass y el 3D dibujaba otra calle.
-  - Ahora espera a Overpass (o a que falle; el cliente corta a los 60 s) y solo entonces propone el choque. Si las calles cambian después, el objeto que puso Croquis vuelve a la orilla.
-  - Medido en el navegador con la lectura grabada: con Overpass a los 3 s y a los 40 s sale la misma escena (el Jetta a 3.3 m del eje del cuerpo que va al sur y el árbol a 4.1 m, fuera de la calzada). Antes, con Overpass a los 40 s, el Jetta quedaba a 18 m de ese cuerpo, del otro lado del camellón.
-- **El caso 2, también después de la etiqueta (2026-11-29, noche):**
-  - El árbol va del lado por donde sale el Jetta: el izquierdo, por «se fue hacia el lado izquierdo… por el costado exterior de la curva». Antes se tomaba la «curva hacia la derecha» como el lado.
-  - Va a la distancia narrada de la orilla («a 3 m»), medida desde la calzada que va en el sentido del vehículo. En Matlatzincas, el Jetta que baja al sur quedaba sobre el cuerpo que sube al norte.
-  - Queda en el camellón, fuera de las dos calzadas, y el impacto queda fuera del arroyo. Si la distancia narrada cae en la calzada contraria, el objeto va en el camellón con un aviso.
-  - El límite de velocidad sale de la vía por la que circulaba (la calzada de un solo sentido en su dirección): primero el `maxspeed` de OSM, luego su clase en OSM y el nombre al final. Matlatzincas, troncal, da 50 km/h, no 30 por «Calle» ni por la Calle San Miguel.
-  - Esto cambia la regla del 2026-11-23: Tollocan, `secondary` en OSM y sin `maxspeed`, ahora da 30 km/h por su clase y no 50 por el nombre narrado.
-  - Las cifras publicadas no cambian: AXA y los cinco ejemplos en el navegador, iguales al índice, y la tabla sin diferencias.
-  - Si René decide presentar con esto, hace falta una etiqueta nueva sobre ese `main`; la de arriba sigue en `f8bf25fe`.
+- **La etiqueta vigente es `demo-cesvi-2026-11-29b`** (2026-11-29, noche, por pedido de René): el `main` con el caso 2 arreglado, la web y el manifiesto con el build `db3ecf500908643f`. Reemplaza a `demo-cesvi-2026-11-29` (`f8bf25fe`), que se conserva sin mover. En las instrucciones de abajo, usa la «b».
+- **La verificación de producción de ese `main` salió toda ok** ([`verificar-2026-11-30T02-19-52.json`](../eval/results/verif-produccion/verificar-2026-11-30T02-19-52.json)):
+  - el manifiesto y sus cuatro archivos en Blob;
+  - el 3D, en 16.1 s;
+  - el «Reposo medido» y «Automática»;
+  - las etiquetas del 2D, sin encimarse;
+  - el video, en 115 s;
+  - AXA y los cinco ejemplos, iguales al índice (el poste, 50 (47–52)).
+- **El caso 2 (árbol en Paseo de los Matlatzincas, a la altura de la Calle San Miguel), como quedó:**
+  - **Siempre el mismo lugar y la misma escena.** La escena espera a las calles de Overpass, o a que fallen a los 60 s, antes de proponerse (#466). Antes se armaba con las teselas del mapa si llegaban primero, y el caso guardaba después las de Overpass.
+  - **La causa de que en producción siguiera en el carril** (#468): «Confirmar» la dirección del Jetta en la lista de La escena lo volvía a poner en el punto del choque, sobre su carril, y el árbol quedaba a media calle. Ahora, después de confirmar o elegir la dirección, el objeto narrado vuelve a la orilla si quedó sobre un carril.
+  - **El objeto en el lado y a la distancia narrados** (#467): el izquierdo, porque «se fue hacia el lado izquierdo… por el costado exterior de la curva»; a 3 m de la orilla de la calzada de su sentido. En Matlatzincas eso es el camellón, fuera de las dos calzadas. Si la distancia narrada cayera en la calzada contraria, va en el camellón con un aviso.
+  - **La trayectoria** (#469): el Jetta arranca en su calzada (la del sentido sur) y sale de ella hacia el árbol; el impacto queda fuera del arroyo.
+  - **El paso del lugar ya no se contradice** (#468): reconoce «Calle Paseo Matlazincas» de OSM como «Paseo de los Matlatzincas».
+  - **Comprobado en producción** (`dbef27fb`) con la lectura en vivo y la ruta de un perito: confirmar el lugar, el choque y la dirección, y aceptar el reposo narrado. La cifra sale en 80 km/h (69–91), sin «no cuadra». En el 2D, el Jetta sale de su calzada hacia el árbol; en el 3D, el árbol y el Jetta quedan en el camellón, entre los dos cuerpos.
+  - **Pruebas:** `apps/web/src/lib/escena-caso2.test.ts`, con dos lecturas grabadas de producción y las calles de OSM del lugar. Siguen la ruta del navegador: proponer, «Confirmar» la dirección y armar la escena del solver.
+  - **Lo que falta:**
+    - Las huellas de 18 m terminan en el impacto, unos 2 m después del borde, y no justo en la orilla. Es un cambio del solver, con paridad Python–TS (sección 8).
+    - El Jetta arranca cerca del borde de su calzada, no al centro de su carril.
+    - La captura del 3D de la comprobación salió del visor de respaldo (three.js), porque Unity no cargó en el navegador de la prueba. El visor Unity no se comprobó para el caso 2.
+- **El límite de velocidad** (#467, #468) sale de la vía por la que circulaba el vehículo: primero el `maxspeed` de OSM; luego su clase en OSM (`secondary` y superiores, vía primaria de 50 km/h en zona urbana; las demás, 30); y el nombre, solo si OSM no da ninguna. Tollocan y Matlatzincas dan 50 km/h. Las cifras publicadas no cambian.
 
-- **La etiqueta `demo-cesvi-2026-11-29`** marca el `main` con el que se presenta a CESVI: la web, el manifiesto con el build `db3ecf500908643f` y este documento.
+- **La primera etiqueta, `demo-cesvi-2026-11-29`**, marca el `main` de la tarde (`f8bf25fe`), antes de los arreglos del caso 2.
 - **De ahí no se cambia nada hasta después de la demo.** Ni fusiones a `main`, ni un manifiesto nuevo, ni tandas nuevas. Lo que se encuentre se anota en la sección 8.
 - **Si alguien rompe algo**, se vuelve a esa versión:
-  - **La demo local:** `git fetch --tags` y `git checkout demo-cesvi-2026-11-29`. Luego, `tools/demo-local/demo-local.ps1` (sección 3, paso 4), que toma el build del release de GitHub `visor-web-db3ecf500908643f`, no de Blob.
+  - **La demo local:** `git fetch --tags` y `git checkout demo-cesvi-2026-11-29b`. Luego, `tools/demo-local/demo-local.ps1` (sección 3, paso 4), que toma el build del release de GitHub `visor-web-db3ecf500908643f`, no de Blob.
   - **Producción** (producción es `main`): un PR que deje el árbol de `main` igual al de la etiqueta, fusionado con CI en verde. Nunca `push --force`. Con el repo al día:
     ```
     git checkout -b revertir-a-la-demo origin/main
     git rm -r -q .
-    git checkout demo-cesvi-2026-11-29 -- .
-    git commit -m "revert: back to demo-cesvi-2026-11-29"
-    git diff demo-cesvi-2026-11-29 --stat   # debe salir vacío
+    git checkout demo-cesvi-2026-11-29b -- .
+    git commit -m "revert: back to demo-cesvi-2026-11-29b"
+    git diff demo-cesvi-2026-11-29b --stat   # debe salir vacío
     ```
   - **Comprobarlo:** `node tools/verificar-produccion.mjs --huella db3ecf500908643f --tope-video 30` debe salir toda ok, como en la sección 0.
   - Si solo se rompió el 3D por un manifiesto nuevo, basta con revertir el manifiesto (sección 4).
