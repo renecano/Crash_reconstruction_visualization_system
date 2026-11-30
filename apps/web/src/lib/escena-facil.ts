@@ -505,6 +505,31 @@ export function ajustarACalle(
   return mejor;
 }
 
+/**
+ * La calzada por la que circula el vehículo (René, 2026-11-29): en una vía de dos cuerpos, el de su
+ * sentido, no el más cercano al punto. En Paseo Matlatzincas, el Jetta que baja hacia el sur quedaba
+ * sobre el cuerpo que sube al norte, y su «izquierda» era la banqueta en lugar del camellón. Entre las
+ * calles a menos de 25 m que van en su rumbo (±35°) y, si son de un solo sentido, en su dirección, la
+ * más cercana; null si no hay ninguna de un solo sentido así (entonces, la más cercana, como antes).
+ */
+export function calzadaDeSuSentido(
+  calles: readonly Calle[],
+  p: Punto,
+  marcha: number,
+): { punto: Punto; rumbo: number; calle: Calle; distancia: number } | null {
+  let mejor: { punto: Punto; rumbo: number; calle: Calle; distancia: number } | null = null;
+  for (const c of calles) {
+    if (!c.unSentido) continue;
+    const s = sobreCalle(c, p);
+    if (s.distancia > 25) continue;
+    const circula = normalizar(c.unSentido === -1 ? s.rumbo + 180 : s.rumbo);
+    if (Math.abs(((circula - marcha + 540) % 360) - 180) > 35) continue;
+    if (!mejor || s.distancia < mejor.distancia)
+      mejor = { punto: s.punto, rumbo: s.rumbo, calle: c, distancia: s.distancia };
+  }
+  return mejor;
+}
+
 /** Un cruce del mapa: su punto y los nombres de sus calles (sin repetir). */
 export interface Cruce {
   punto: Punto;
@@ -1967,12 +1992,24 @@ export function limiteEnElChoque(
     claseDeSuNombre?: boolean;
   } = {},
 ): { kmh: number; fuente: string } | null {
-  const lugar = sinAcentos(o.lugar ?? "");
+  // «tz» o «z», y sin artículos (René, 2026-11-29: «Paseo de los Matlatzincas» es «Calle Paseo
+  // Matlazincas» en OSM): la vía se nombra si todas las palabras de su nombre están en el lugar.
+  const palabras = (t: string) =>
+    sinAcentos(t)
+      .toLowerCase()
+      .replace(/tz/g, "z")
+      .split(/[^a-z0-9ñ]+/)
+      .filter((w) => w && !/^(de|del|la|las|los|el|y)$/.test(w));
+  const delLugar = palabras(o.lugar ?? "");
+  const lugar = delLugar.join(" ");
   const cerca = calles
     .map((c) => {
       const s = sobreCalle(c, p);
-      const nucleo = c.nombre ? nombreComparable(c.nombre) : "";
-      const en = nucleo.length >= 4 ? lugar.indexOf(nucleo) : -1;
+      const nucleo = c.nombre ? palabras(nombreComparable(c.nombre)) : [];
+      const en =
+        nucleo.join("").length >= 4 && nucleo.every((w) => delLugar.includes(w))
+          ? lugar.indexOf(nucleo[0]!)
+          : -1;
       // Una vía no tiene sentido: 0° y 180° son la misma dirección.
       const giro =
         o.rumbo == null ? null : Math.abs(((((s.rumbo - o.rumbo) % 180) + 270) % 180) - 90);
@@ -1981,26 +2018,35 @@ export function limiteEnElChoque(
     .filter((x) => x.d <= 40);
   const porCercania = (xs: typeof cerca) => [...xs].sort((a, b) => a.d - b.d)[0];
   const nombradas = cerca.filter((x) => x.en >= 0).sort((a, b) => a.en - b.en || a.d - b.d);
+  // La vía por la que circulaba: la que va en su rumbo (René, 2026-11-29: en Matlatzincas tomaba la
+  // calle transversal, la única que el lugar nombraba igual que el mapa). Entre las que van en su
+  // rumbo, la nombrada; si no se sabe su rumbo, como antes.
+  const alineadas = cerca.filter((x) => x.alineada && x.d <= 25);
+  // Una calzada de un solo sentido en su dirección es la suya, aunque otra calle pase más cerca en el
+  // mismo eje (la Calle San Miguel corre casi norte–sur junto al camellón de Matlatzincas).
+  const suya = o.rumbo != null ? calzadaDeSuSentido(calles, p, o.rumbo) : null;
+  const deSuSentido = suya ? cerca.find((x) => x.c === suya.calle) : undefined;
   const mejor =
-    nombradas.find((x) => x.alineada) ??
-    nombradas[0] ??
-    porCercania(cerca.filter((x) => x.alineada && x.d <= 25)) ??
-    porCercania(cerca.filter((x) => x.d <= 25));
+    o.rumbo != null
+      ? (deSuSentido ??
+        alineadas.filter((x) => x.en >= 0).sort((a, b) => a.en - b.en || a.d - b.d)[0] ??
+        porCercania(alineadas) ??
+        nombradas[0] ??
+        porCercania(cerca.filter((x) => x.d <= 25)))
+      : (nombradas[0] ?? porCercania(cerca.filter((x) => x.d <= 25)));
   if (!mejor) return null;
+  // Primero el `maxspeed` de OpenStreetMap; luego su clase en OpenStreetMap (René, 2026-11-29: la
+  // palabra «Calle» del nombre en OSM daba 30 km/h a Paseo Matlatzincas, una troncal); el nombre, solo
+  // si OSM no da ni una ni otra.
   const l = limiteDeLaVia(mejor.c.tipo, mejor.c.maxspeed);
-  // La vía que nombra la narración, sin límite publicado en el mapa: su clase la da el texto del lugar
-  // («Paseo Tollocan» es una avenida). El tipo de OpenStreetMap («secondary») no es la clase de la
-  // LGMSV: Tollocan salía como «calle secundaria» de 30 km/h (René, 2026-11-23).
-  const narrada =
-    mejor.en >= 0 && l?.fuente.startsWith("LGMSV")
-      ? limiteDelLugarNarrado(o.claseDeSuNombre ? mejor.c.nombre : o.lugar)
-      : null;
-  if (narrada)
-    return {
-      kmh: narrada.kmh,
-      fuente: `${narrada.fuente.replace(/, mientras la vía no se ubica en el mapa$/, "")}; ${mejor.c.nombre}, sin límite publicado en el mapa`,
-    };
-  return l && mejor.c.nombre ? { ...l, fuente: `${l.fuente}; ${mejor.c.nombre}` } : l;
+  if (l) return mejor.c.nombre ? { ...l, fuente: `${l.fuente}; ${mejor.c.nombre}` } : l;
+  const porNombre = limiteDelLugarNarrado(o.claseDeSuNombre ? mejor.c.nombre : o.lugar);
+  return porNombre
+    ? {
+        kmh: porNombre.kmh,
+        fuente: `${porNombre.fuente.replace(/, mientras la vía no se ubica en el mapa$/, "")}; ${mejor.c.nombre ?? "la vía"}, sin límite ni clase en el mapa`,
+      }
+    : null;
 }
 
 /**

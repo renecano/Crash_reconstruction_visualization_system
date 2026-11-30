@@ -341,7 +341,7 @@ export function proponerEscena(o: {
     const objeto = (e.impactos ?? []).find((i) => (i.orden ?? 1) === 1)?.objeto_fijo ?? "el objeto";
     propuestos.push({
       clave: "orilla-1",
-      texto: `${objeto[0]!.toUpperCase()}${objeto.slice(1)}, en la orilla ${orilla.lado === "derecha" ? "derecha" : "izquierda"}${orilla.calle ? ` de ${orilla.calle}` : ""}: ${o.nombreDe(String(impactos[0]!.vehiculos[0]))} sale de su carril para alcanzarlo`,
+      texto: `${objeto[0]!.toUpperCase()}${objeto.slice(1)}, en la orilla ${orilla.lado === "derecha" ? "derecha" : "izquierda"}${orilla.calle ? ` de ${orilla.calle}` : ""}: ${o.nombreDe(String(impactos[0]!.vehiculos[0]))} sale de su carril para alcanzarlo${orilla.aviso ? `; ${orilla.aviso}` : ""}`,
       porque: orilla.cita
         ? `la narración dice «${orilla.cita}»`
         : "un objeto fijo está en la banqueta o el acotamiento, no en el carril; la narración no dice de qué lado: la orilla de su carril (muévelo si fue del otro lado)",
