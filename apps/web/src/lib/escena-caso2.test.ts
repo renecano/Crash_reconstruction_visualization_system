@@ -9,7 +9,13 @@
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { escenaDeNarracion, rumboDeLlegada, separarLugarYSentido } from "@croquis/cesvi";
+import {
+  escenaDeNarracion,
+  especDeExpediente,
+  rumboDeLlegada,
+  separarLugarYSentido,
+} from "@croquis/cesvi";
+import { callesParaGuardar, conCallesGuardadas } from "./calles-guardadas";
 import { describe, expect, it } from "vitest";
 import {
   callesDe,
@@ -129,6 +135,33 @@ describe("el caso 2 por la ruta del navegador: «Confirmar» en la lista de La e
   it("sin el arreglo, el árbol caía sobre un carril (así lo vio René en producción)", () => {
     const e = confirmar(false);
     expect(enAlgunaCalzada(objetoDelChoque(e)!)).toBe(true);
+  });
+
+  it("en la escena del solver, el Jetta arranca dentro de su calzada y sale hacia el árbol", () => {
+    // Como el navegador: las calles de Overpass guardadas con el caso.
+    const e = conCallesGuardadas(
+      confirmar(true),
+      callesParaGuardar(lugar.osm!, lugar.lugar.punto, 150, "overpass"),
+    );
+    const { spec } = especDeExpediente(e, "caso2");
+    const v = (spec.vehiculos as { posicion_inicial?: { x: number; y: number } }[])[0]!;
+    const eje = (spec.lugar as { eje_via?: { puntos: { x: number; y: number }[] } }).eje_via!;
+    expect(eje).toBeDefined();
+    const ini = v.posicion_inicial!;
+    // Distancia del arranque al eje de su calzada (de dos carriles: 3.5 m a cada lado).
+    let d = Infinity;
+    for (let k = 0; k + 1 < eje.puntos.length; k++) {
+      const a = eje.puntos[k]!;
+      const b = eje.puntos[k + 1]!;
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const t = Math.max(
+        0,
+        Math.min(1, ((ini.x - a.x) * dx + (ini.y - a.y) * dy) / (dx * dx + dy * dy)),
+      );
+      d = Math.min(d, Math.hypot(ini.x - a.x - t * dx, ini.y - a.y - t * dy));
+    }
+    expect(d).toBeLessThan(3.5);
   });
 
   it("confirmado, el árbol sigue fuera de toda calzada y el impacto fuera del arroyo", () => {
