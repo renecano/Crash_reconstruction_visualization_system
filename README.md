@@ -7,6 +7,7 @@ El perito narra el hecho como lo escribe en sus reportes. Croquis lo ordena en u
 
 - **En vivo:** <https://croquis-sage.vercel.app/cesvi>
 - **Estado en dos páginas:** [`docs/ESTADO.md`](docs/ESTADO.md)
+- **Instalar en un servidor propio:** [Instalación en un servidor de CESVI](#instalación-en-un-servidor-de-cesvi)
 - **Plan vigente:** [`docs/cesvi/PLAN-CESVI.md`](docs/cesvi/PLAN-CESVI.md) (v4)
 
 Toda cifra de este archivo sale de un script de `eval/` cuya salida está versionada en `eval/results/`; las principales están atadas al índice [`eval/results/cifras.json`](eval/results/cifras.json) y `node eval/verificar_cifras.mjs` falla si alguna deja de coincidir. Cada decisión técnica tiene su ADR en `docs/adr/`.
@@ -70,6 +71,231 @@ node eval/verificar_cifras.mjs              # las cifras publicadas contra eval/
 ```
 
 El visor de escritorio y los builds de Unity no se compilan en CI; se publican con `tools/unity/` (ver [`docs/progress/U.md`](docs/progress/U.md)).
+
+## Instalación en un servidor de CESVI
+
+El paso a paso para que CESVI corra Croquis en su propio servidor, sin Vercel ni Vercel Blob. Usa el mismo modo local de la demo de respaldo ([`LEEME-DEMO-LOCAL.md`](LEEME-DEMO-LOCAL.md), ADR 0120): el visor de Unity y los modelos de los vehículos se sirven desde el propio servidor. Estos pasos se escribieron a partir de ese modo, que sí se probó; todavía no se han corrido en un servidor de CESVI.
+
+### Supuestos
+
+Ningún dato de esta tabla lo dio CESVI. Si su infraestructura es distinta, cambien el valor y lo demás sigue igual.
+
+| Qué                      | Supuesto                                                                                 |
+| ------------------------ | ---------------------------------------------------------------------------------------- |
+| Sistema operativo        | Ubuntu Server 24.04 LTS, x86-64                                                          |
+| Máquina                  | 4 vCPU, 8 GB de RAM (16 GB si quieren compilar más rápido) y 40 GB de disco              |
+| Dirección                | `croquis.cesvi.com.mx` (cámbienla en todos los pasos por la suya)                        |
+| Acceso                   | Red interna o VPN de CESVI; si se abre a internet, con contraseña (paso 7)               |
+| Salida a internet        | HTTPS hacia los servicios de la tabla «Qué sale a internet»                              |
+| Usuario y carpeta        | Usuario de sistema `croquis`, código en `/opt/croquis/app`                               |
+| Servidor web             | Nginx delante de Croquis; Croquis escucha solo en `127.0.0.1:3000`                       |
+| Certificado              | Let's Encrypt si la dirección es pública; si es interna, el certificado interno de CESVI |
+| Navegador de los peritos | Google Chrome reciente (el 3D de Unity está probado ahí)                                 |
+| Llaves                   | Propias de CESVI (Claude y, si la quieren, Esri). Nunca las del equipo Croquis           |
+
+### 1. Preparar el servidor
+
+```bash
+sudo apt update && sudo apt upgrade -y
+sudo apt install -y git curl ca-certificates nginx
+```
+
+### 2. Node 24 y pnpm
+
+```bash
+curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
+sudo apt install -y nodejs
+sudo npm install -g pnpm@12.11.2
+node --version    # v24.x
+pnpm --version    # 12.11.2
+```
+
+Son las versiones del repositorio (`package.json` y [`docs/adr/0001-stack.md`](docs/adr/0001-stack.md)). Python y uv no hacen falta para servir la app: solo para las pruebas de la referencia del solver.
+
+### 3. Usuario y código
+
+```bash
+sudo useradd --system --create-home --home-dir /opt/croquis --shell /bin/bash croquis
+sudo -u croquis git clone --depth 1 \
+  https://github.com/renecano/Crash_reconstruction_visualization_system.git /opt/croquis/app
+```
+
+Esto baja la última versión de `main`. Para la versión exacta de la demo, agreguen `--branch demo-cesvi-2026-11-29b` antes de la dirección. `--depth 1` baja solo la versión actual y no el historial (más de 1.5 GB).
+
+### 4. Llaves y configuración
+
+Cada llave es de CESVI y se paga con su cuenta:
+
+- **Claude** (obligatoria para leer narraciones nuevas): en <https://console.anthropic.com>, una llave de API, con un límite de gasto mensual en la consola. Sin ella funcionan el caso de AXA, los casos de ejemplo con su lectura guardada, la reconstrucción, el 3D y el dictamen.
+- **Esri** (opcional): en ArcGIS Location Platform. Una llave solo de Basemaps, con la dirección del servidor como referrer, para la foto satelital del piso en el 3D (`NEXT_PUBLIC_ESRI_API_KEY`). Otra, solo de geocodificación y solo del servidor, como respaldo del buscador del lugar (`ESRI_GEOCODE_API_KEY`). Sin ellas, el 3D usa el mapa de calles y el buscador usa los servicios de OpenStreetMap.
+
+Creen el archivo y protéjanlo:
+
+```bash
+sudo -u croquis nano /opt/croquis/app/apps/web/.env.local
+sudo chmod 600 /opt/croquis/app/apps/web/.env.local
+```
+
+Con este contenido:
+
+```ini
+ANTHROPIC_API_KEY=
+CROQUIS_LLM_MODEL=claude-sonnet-5-5
+# Tope de gasto diario en USD; 0 apaga la lectura con Claude
+CROQUIS_LLM_DAILY_BUDGET_USD=2
+# Lecturas por hora por dirección IP
+CROQUIS_LLM_RATE_LIMIT_PER_HOUR=20
+# Opcionales (Esri)
+NEXT_PUBLIC_ESRI_API_KEY=
+ESRI_GEOCODE_API_KEY=
+# La dirección pública del sitio
+NEXT_PUBLIC_SITE_URL=https://croquis.cesvi.com.mx
+```
+
+- El archivo no va a git (`.gitignore`) y la app nunca lo muestra ni lo copia.
+- Las variables `NEXT_PUBLIC_` quedan dentro de la compilación: si cambian, hay que volver a compilar (paso 5). Las demás se leen al arrancar: basta con reiniciar el servicio.
+- Upstash Redis no hace falta. Sin él, el gasto del día se lleva en un archivo del servidor y el límite por hora en memoria; este último vuelve a cero al reiniciar el servicio.
+
+### 5. Instalar y compilar
+
+```bash
+sudo -iu croquis
+cd /opt/croquis/app
+pnpm install --frozen-lockfile
+node tools/unity/visor-local.mjs preparar
+CROQUIS_VISOR=local pnpm --filter @croquis/web build
+grep '"base"' apps/web/public/visor-unity/local/manifest.json    # debe decir "base": "/"
+exit
+```
+
+- `preparar` baja una vez el visor de Unity del release público de GitHub (unos 36 MB) y lo deja dentro de la app, con los modelos de los vehículos. Nada sale de Vercel Blob.
+- `CROQUIS_VISOR=local` es lo que hace que la app use esa copia. Sin él, el 3D lo pediría a Vercel Blob.
+- La compilación tarda unos minutos. Si Next.js se detiene la primera vez con un aviso de seguridad, corran el mismo comando otra vez: sigue.
+
+### 6. Croquis como servicio
+
+`/etc/systemd/system/croquis.service`:
+
+```ini
+[Unit]
+Description=Croquis
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=croquis
+WorkingDirectory=/opt/croquis/app/apps/web
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node node_modules/next/dist/bin/next start -p 3000 -H 127.0.0.1
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now croquis
+sudo systemctl status croquis       # active (running)
+journalctl -u croquis -f            # el registro en vivo
+```
+
+### 7. Nginx y HTTPS
+
+`/etc/nginx/sites-available/croquis`:
+
+```nginx
+server {
+    listen 80;
+    server_name croquis.cesvi.com.mx;
+
+    # Margen para las peticiones de la app; el PDF del reporte se lee en el navegador, no se sube
+    client_max_body_size 10m;
+
+    # Si Croquis se abre fuera de la red interna (paso opcional de abajo):
+    # auth_basic "Croquis";
+    # auth_basic_user_file /etc/nginx/croquis.htpasswd;
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        # Sobrescribir, no agregar: el límite por hora toma la primera IP de este encabezado
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 120s;
+    }
+}
+```
+
+```bash
+sudo ln -s /etc/nginx/sites-available/croquis /etc/nginx/sites-enabled/croquis
+sudo rm -f /etc/nginx/sites-enabled/default
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+- **HTTPS con dirección pública:** `sudo apt install -y certbot python3-certbot-nginx` y `sudo certbot --nginx -d croquis.cesvi.com.mx`. Certbot agrega el bloque de HTTPS y renueva solo.
+- **HTTPS con dirección interna:** pongan el certificado interno de CESVI en un bloque `listen 443 ssl;` con `ssl_certificate` y `ssl_certificate_key`, y el mismo `location /`.
+- **Contraseña (si se abre fuera de la red interna):** Croquis todavía no tiene cuentas. `sudo apt install -y apache2-utils`, `sudo htpasswd -c /etc/nginx/croquis.htpasswd perito` (pide la contraseña), quiten el `#` de las dos líneas `auth_basic` y recarguen Nginx.
+- **Cortafuegos:** `sudo ufw allow OpenSSH`, `sudo ufw allow 'Nginx Full'` y `sudo ufw enable`. El puerto 3000 queda cerrado hacia fuera.
+
+### 8. Comprobar
+
+```bash
+S=https://croquis.cesvi.com.mx
+curl -s $S/visor-unity/manifest.json | grep '"base": "/"'                    # el 3D sale del servidor
+curl -s -o /dev/null -w "%{http_code}\n" $S/modelos/vehiculos/vehiculos.json  # 200
+curl -s -o /dev/null -w "%{http_code}\n" $S/cesvi/casos/a2010930              # 200
+```
+
+(Con contraseña, agreguen `-u perito` a cada `curl`.) Después, en Chrome, en `https://croquis.cesvi.com.mx/cesvi`:
+
+1. Abran el caso de AXA: el 3D carga y se reproduce.
+2. Bajen el dictamen en PDF y en Word.
+3. «Caso nuevo», peguen una narración y «Leer la narración»: si lee, la llave de Claude quedó bien.
+
+### Qué sale a internet
+
+| Desde        | Hacia                                                                       | Para qué                                           |
+| ------------ | --------------------------------------------------------------------------- | -------------------------------------------------- |
+| El servidor  | `api.anthropic.com`                                                         | Leer la narración (el texto, sin datos personales) |
+| El servidor  | `nominatim.openstreetmap.org`, `photon.komoot.io`, `geocode-api.arcgis.com` | Buscar el lugar por su nombre                      |
+| El servidor  | `overpass-api.de`, `api.openstreetmap.org`, `router.project-osrm.org`       | Las calles del lugar y las rutas                   |
+| El servidor  | `copernicus-dem-30m.s3.amazonaws.com`                                       | El relieve del terreno                             |
+| El servidor  | `github.com`, `registry.npmjs.org`, `deb.nodesource.com`                    | Solo al instalar y al actualizar                   |
+| El navegador | `tiles.openfreemap.org`, `ibasemaps-api.arcgis.com`                         | Los mosaicos del mapa y la foto satelital          |
+
+Los nombres, teléfonos, placas, VIN, folios, pólizas y números de siniestro se quitan en el navegador antes de enviar el texto a Claude. Croquis no guarda los casos en el servidor: hoy cada caso vive en el navegador de quien lo hace. En el servidor solo quedan `.env.local` y el contador del gasto del día; respalden `.env.local`.
+
+### Actualizar a una versión nueva
+
+```bash
+sudo -iu croquis
+cd /opt/croquis/app
+git fetch --depth 1 origin main && git reset --hard FETCH_HEAD
+pnpm install --frozen-lockfile
+node tools/unity/visor-local.mjs preparar
+CROQUIS_VISOR=local pnpm --filter @croquis/web build
+exit
+sudo systemctl restart croquis
+```
+
+`reset --hard` deja intactos `.env.local` y todo lo que no está en git; el contador del gasto del día puede volver a cero. Para volver a una versión anterior, cambien `main` por su etiqueta (por ejemplo `demo-cesvi-2026-11-29b`).
+
+### Si algo falla
+
+| Qué pasa                                                 | Qué hacer                                                                                                               |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| La compilación se detiene con un aviso de seguridad      | Correr el mismo comando otra vez (paso 5)                                                                               |
+| El 3D no carga, o el manifiesto no dice `"base": "/"`    | Repetir `preparar` y compilar con `CROQUIS_VISOR=local`; reiniciar el servicio                                          |
+| «Caso nuevo» dice que no hay lectura con IA              | Revisar `ANTHROPIC_API_KEY` en `apps/web/.env.local`, el tope diario y la salida a `api.anthropic.com`; reiniciar       |
+| El mapa sale en blanco                                   | El navegador del perito no llega a `tiles.openfreemap.org`; la escena se puede colocar igual                            |
+| No aparece la foto satelital en el 3D                    | Falta `NEXT_PUBLIC_ESRI_API_KEY` o su referrer no es la dirección del servidor; después de cambiarla, volver a compilar |
+| `502 Bad Gateway`                                        | El servicio no corre: `sudo systemctl status croquis` y `journalctl -u croquis -n 100`                                  |
+| Todos los peritos chocan con el límite por hora a la vez | Revisar que Nginx envíe `X-Forwarded-For $remote_addr` (paso 7); si todos salen por la misma IP, subir el límite        |
 
 ## Resultados medidos
 
